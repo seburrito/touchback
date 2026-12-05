@@ -16,7 +16,7 @@ npm run serve
 
 Serves the app at http://localhost:8080 (`-- --port 9000` for another port). Enter a Sleeper username and pick a finished league. A story can be linked directly: `?user=seborrito&league=1215332909943107584`, and `&chapter=bench` jumps to a chapter. Finished leagues are kept in the browser's Cache Storage after the first load.
 
-Keys: arrows or tap left/right to move, hold to pause, Space pauses, `m` mutes, Escape closes a sheet.
+Screens wait for you: tap the right or left half, swipe, or use the arrow keys or Space. Escape closes a sheet. Music isn't wired up yet, so the top bar shows each chapter's planned track, dimmed.
 
 ```bash
 npm run stats -- --user seborrito --league 1215332909943107584

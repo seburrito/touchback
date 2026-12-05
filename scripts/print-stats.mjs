@@ -135,7 +135,7 @@ async function main() {
     line(`  ${season.teams.get(id).teamName.padEnd(28)} ${t.title.padEnd(24)} ${jobValue(t)} ${t.label} (${ordinal(t.rank)})`);
   }
 
-  h('7 Big games (the MVP countdown: best single game per player, all 17 weeks)');
+  h('7 Big games (best single game per player, all 17 weeks)');
   line(`${c.bigGames.playersStarted} players started for you, ${c.bigGames.starts} starts in all.`);
   for (const m of c.bigGames.countdown) {
     const facts = {

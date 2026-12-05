@@ -1,6 +1,5 @@
 {
   "version": 1,
-  "timing": { "teaser": 6000, "default": 10000 },
   "acts": [
     { "n": 1, "title": "Kickoff" },
     { "n": 2, "title": "Who you are" },
@@ -573,7 +572,7 @@
             }
           }
         },
-        { "type": "end", "duration": 0, "headline": "That's a wrap.", "subline": "See you next season, {me.username}." }
+        { "type": "end", "headline": "That's a wrap.", "subline": "See you next season, {me.username}." }
       ]
     }
   ]

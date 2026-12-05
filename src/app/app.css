@@ -105,6 +105,7 @@ input {
   background: #fff;
   transform: scaleX(0);
   transform-origin: left;
+  transition: transform 0.25s ease-out;
 }
 
 /* ---- Top and bottom bars ---------------------------------------------- */
@@ -129,12 +130,6 @@ input {
 .bottombar {
   bottom: calc(env(safe-area-inset-bottom) + 5cqw);
   align-items: flex-end;
-}
-
-.is-holding .topbar,
-.is-holding .bottombar,
-.is-holding .progress {
-  opacity: 0.25;
 }
 
 .round {
@@ -201,6 +196,15 @@ input {
 .nowplaying__text {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* No music yet: the track is shown as planned, not playing. */
+.nowplaying--planned {
+  opacity: 0.5;
+}
+
+.nowplaying--planned .eq {
+  display: none;
 }
 
 .eq {

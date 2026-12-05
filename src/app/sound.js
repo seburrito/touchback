@@ -16,6 +16,9 @@ export function createSound() {
   const emit = () => listeners.forEach((f) => f({ muted, unlocked }));
 
   return {
+    // True once the music is wired up (stage 5). Until then the frame shows
+    // each chapter's track as planned, not as playing, and no mute button.
+    available: false,
     get muted() {
       return muted;
     },

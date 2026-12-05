@@ -1,23 +1,21 @@
 // The story player: the shared screen frame (PLAN.md, "Screen frame") and
 // everything that moves you through the screens. Tap the right or left
-// half, swipe, use the arrow keys, or let a screen run out; hold to pause.
+// half, swipe, or use the arrow keys. Screens never move on by themselves.
 
 import { sleeperAvatarUrl } from '../data/sleeper.js';
 import { equalizer, h, icon, img } from './dom.js';
 import { renderScreen } from './screens.js';
 import { canvasToBlob, drawShareImage, shareOrDownload } from './share.js';
 
-const HOLD_MS = 220;
+// A press this long without moving is someone holding the screen to look,
+// not a tap.
+const LONG_PRESS_MS = 500;
 const SWIPE_PX = 40;
 
 export function createPlayer(phone, { story, wrap, sound, startAt = 0, onExit, onScreen }) {
   const { chapters, screens } = story;
   let index = -1;
   let view = null; // the rendered current screen
-  let elapsed = 0;
-  let last = null;
-  let raf = 0;
-  let holding = false;
   let sheetOpen = false;
   let destroyed = false;
 
@@ -37,6 +35,10 @@ export function createPlayer(phone, { story, wrap, sound, startAt = 0, onExit, o
   };
   const offSound = sound.onChange(renderMute);
   renderMute();
+  if (!sound.available) {
+    muteBtn.style.visibility = 'hidden'; // keeps the top bar's layout
+    nowPlaying.classList.add('nowplaying--planned');
+  }
 
   const topbar = h(
     'header.topbar',
@@ -78,10 +80,9 @@ export function createPlayer(phone, { story, wrap, sound, startAt = 0, onExit, o
   function show(i, dir = 1) {
     if (destroyed) return;
     i = Math.max(0, Math.min(screens.length - 1, i));
-    closeSheet(true);
+    closeSheet();
     view?.onHide?.();
     index = i;
-    elapsed = 0;
     const screen = screens[i];
     const chapter = chapters[screen.chapterIndex];
     view = renderScreen(screen, ctx);
@@ -98,7 +99,7 @@ export function createPlayer(phone, { story, wrap, sound, startAt = 0, onExit, o
     nowPlaying.hidden = !track;
     if (track) {
       nowPlaying.querySelector('.nowplaying__text').replaceChildren(h('b', {}, track.title), ` · ${track.artist}`);
-      nowPlaying.title = `${track.title} · ${track.artist}`;
+      nowPlaying.title = `${sound.available ? '' : 'Planned track: '}${track.title} · ${track.artist}`;
     }
     shareBtn.hidden = !screen.share;
     listBtn.hidden = !screen.fullList;
@@ -133,39 +134,19 @@ export function createPlayer(phone, { story, wrap, sound, startAt = 0, onExit, o
     else show(0);
   }
 
+  // Past chapters are full, the current one fills screen by screen.
   function paintProgress() {
     const screen = screens[index];
     const ci = screen.chapterIndex;
     const ch = chapters[ci];
-    const d = screen.duration;
-    const frac = d ? Math.min(1, elapsed / d) : 0;
     fills.forEach((f, i) => {
-      const v = i < ci ? 1 : i > ci ? 0 : (screen.indexInChapter + frac) / ch.screenCount;
+      const v = i < ci ? 1 : i > ci ? 0 : (screen.indexInChapter + 1) / ch.screenCount;
       f.style.transform = `scaleX(${v})`;
     });
   }
 
-  // ---- Timer ----------------------------------------------------------------------------
-  const paused = () => holding || sheetOpen || document.hidden;
-
-  function tick(ts) {
-    if (destroyed) return;
-    raf = requestAnimationFrame(tick);
-    const dt = last == null ? 0 : Math.min(100, ts - last);
-    last = ts;
-    const screen = screens[index];
-    if (!screen || paused() || !screen.duration) return;
-    elapsed += dt;
-    if (elapsed >= screen.duration) {
-      if (index < screens.length - 1) show(index + 1, 1);
-      else elapsed = screen.duration;
-    }
-    paintProgress();
-  }
-
   // ---- Gestures ----------------------------------------------------------------------------
   let down = null;
-  let holdTimer = 0;
 
   const ignore = (target) => target.closest('button, a, input, select, textarea, .sheet, [data-gesture]');
 
@@ -173,37 +154,24 @@ export function createPlayer(phone, { story, wrap, sound, startAt = 0, onExit, o
     if (e.button > 0 || ignore(e.target)) return;
     sound.unlock();
     down = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
-    clearTimeout(holdTimer);
-    holdTimer = setTimeout(() => {
-      holding = true;
-      phone.classList.add('is-holding');
-    }, HOLD_MS);
   }
 
   function onPointerUp(e) {
-    clearTimeout(holdTimer);
     if (!down || e.pointerId !== down.id) return;
-    const { x, y } = down;
+    const { x, y, t } = down;
     down = null;
-    if (holding) {
-      holding = false;
-      phone.classList.remove('is-holding');
-      return;
-    }
     const dx = e.clientX - x;
     const dy = e.clientY - y;
     if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(dy)) return dx < 0 ? next() : prev();
     if (Math.abs(dy) > SWIPE_PX) return dy < 0 ? next() : prev();
+    if (performance.now() - t > LONG_PRESS_MS) return;
     const rect = phone.getBoundingClientRect();
     if (e.clientX - rect.left < rect.width / 2) prev();
     else next();
   }
 
   function onPointerCancel() {
-    clearTimeout(holdTimer);
     down = null;
-    holding = false;
-    phone.classList.remove('is-holding');
   }
 
   function onKey(e) {
@@ -211,28 +179,23 @@ export function createPlayer(phone, { story, wrap, sound, startAt = 0, onExit, o
     if (e.key === 'Escape' && sheetOpen) return closeSheet();
     if (sheetOpen || e.metaKey || e.ctrlKey || e.altKey) return;
     sound.unlock();
-    if (['ArrowRight', 'ArrowDown', 'PageDown'].includes(e.key)) {
+    if (e.key === ' ' && e.target.closest?.('button')) return; // Space presses the button
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) {
       e.preventDefault();
       if (!view?.keys?.next?.()) next();
     } else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) {
       e.preventDefault();
       if (!view?.keys?.prev?.()) prev();
-    } else if (e.key === ' ' && !e.target.closest?.('button')) {
-      e.preventDefault();
-      holding = !holding;
-      phone.classList.toggle('is-holding', holding);
     } else if (e.key === 'm') sound.toggleMute();
   }
 
   const onContextMenu = (e) => e.preventDefault();
-  const onVisibility = () => (last = null);
 
   phone.addEventListener('pointerdown', onPointerDown);
   phone.addEventListener('pointerup', onPointerUp);
   phone.addEventListener('pointercancel', onPointerCancel);
   phone.addEventListener('contextmenu', onContextMenu);
   window.addEventListener('keydown', onKey);
-  document.addEventListener('visibilitychange', onVisibility);
 
   // ---- Sheets: full list and share ------------------------------------------------------
   function openSheet(title, body) {
@@ -244,13 +207,12 @@ export function createPlayer(phone, { story, wrap, sound, startAt = 0, onExit, o
     sheet.querySelector('button')?.focus({ preventScroll: true });
   }
 
-  function closeSheet(silent = false) {
+  function closeSheet() {
     if (!sheetOpen) return;
     sheet.hidden = true;
     sheetOpen = false;
     phone.classList.remove('has-sheet');
     sheetBody.querySelectorAll('img[data-blob]').forEach((im) => URL.revokeObjectURL(im.src));
-    if (!silent) last = null;
   }
 
   function openFullList() {
@@ -306,7 +268,6 @@ export function createPlayer(phone, { story, wrap, sound, startAt = 0, onExit, o
 
   // ---- Start ------------------------------------------------------------------------------
   show(startAt);
-  raf = requestAnimationFrame(tick);
 
   return {
     get index() {
@@ -320,16 +281,13 @@ export function createPlayer(phone, { story, wrap, sound, startAt = 0, onExit, o
     prev,
     destroy() {
       destroyed = true;
-      cancelAnimationFrame(raf);
-      clearTimeout(holdTimer);
       offSound();
       phone.removeEventListener('pointerdown', onPointerDown);
       phone.removeEventListener('pointerup', onPointerUp);
       phone.removeEventListener('pointercancel', onPointerCancel);
       phone.removeEventListener('contextmenu', onContextMenu);
       window.removeEventListener('keydown', onKey);
-      document.removeEventListener('visibilitychange', onVisibility);
-      phone.classList.remove('phone--story', 'is-holding', 'has-sheet');
+      phone.classList.remove('phone--story', 'has-sheet');
       delete phone.dataset.chapter;
       delete phone.dataset.kind;
       delete phone.dataset.type;

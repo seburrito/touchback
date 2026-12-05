@@ -30,7 +30,7 @@ Base URL: `https://api.sleeper.app/v1`
 | `/league/{id}` | Name, season, scoring, roster slots, playoff start, previous season's ID | Kickoff, time machine |
 | `/league/{id}/users` | Display names, team names, avatars | Names everywhere |
 | `/league/{id}/rosters` | Regular-season wins, losses, points for and against, max possible points, FAAB used, week-by-week W/L string | Record, luck, bench efficiency |
-| `/league/{id}/matchups/{week}` (weeks 1–17) | Points per team, opponent, starters, points of every starter and bench player | MVPs, best weeks, bench points, rivals, streaks |
+| `/league/{id}/matchups/{week}` (weeks 1–17) | Points per team, opponent, starters, points of every starter and bench player | Big games, best weeks, bench points, rivals, streaks |
 | `/league/{id}/transactions/{week}` | Every waiver claim, free-agent add, drop and trade, with its week and FAAB bid, lost bids included | Waiver wire, trades, roster evolution, manager job |
 | `/league/{id}/winners_bracket` and `losers_bracket` | Every playoff and toilet-bowl game | Final standing, league awards |
 | `/draft/{id}/picks` | Every pick with round, slot and player | Draft day, draft class |
@@ -61,12 +61,12 @@ The story moves from your season to the whole league in six acts:
 
 1. **Act 1 · Kickoff:** 1 Kickoff screen, 2 Draft day, 3 Points scored
 2. **Act 2 · Who you are:** 4 Roster age, 5 Points by position, 6 Manager job
-3. **Act 3 · Your players:** 7 MVP countdown (peak), 8 Draft class, 9 Bench points, 10 Injury report
+3. **Act 3 · Your players:** 7 Big games (peak), 8 Draft class, 9 Bench points, 10 Injury report
 4. **Act 4 · Front office:** 11 Waiver wire, 12 Trades, 13 Roster evolution
 5. **Act 5 · The games:** 14 Best and worst weeks, 15 Luck, 16 Rivals, 17 Final standing
 6. **Act 6 · Big finish:** 18 Your stadium, 19 Player cards (climax), 20 Season title, 21 Time machine (later), 22 Recap cards, 23 League awards
 
-Each act opens with something easy and ends on something shareable. The MVP countdown (7) is the midpoint peak, the final standing (17) closes the games, and the player card pack (19) is the climax.
+Each act opens with something easy and ends on something shareable. The big-games countdown (7) is the midpoint peak, the final standing (17) closes the games, and the player card pack (19) is the climax.
 
 ## Chapters
 
@@ -74,13 +74,13 @@ The story has 23 chapters in six acts; 16 are core for version 1. Each chapter k
 
 | # | Chapter | Teaser → payoff | Data | Interaction | Priority |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Kickoff (Opening) | "Get ready, Sebi" → "14 managers, 17 weeks, 21,737 regular-season points. Now it's your turn." | League, users, rosters | Tap to start (also unlocks sound) | Core |
+| 1 | Kickoff (Opening) | "Get ready, seborrito" → "14 managers, 17 weeks, 21,737 regular-season points. Now it's your turn." | League, users, rosters | Tap to start (also unlocks sound) | Core |
 | 2 | Draft day (Intro Track) | "Your season started at pick 1.06" → "You took Justin Jefferson. He scored {X} points for you." over his highlight clip | Draft picks, matchups | — | Core |
 | 3 | Points scored (Minutes) | "You scored a lot this year. We counted." → "1,585 points: 6th of 14, 32 above the league average" | Rosters | Share | Core |
 | 4 | Roster age (Listening Age) | "How old is your team? Guess first." → "Your starters averaged {age} years, {rank} in the league" | Players, matchups | Guess slider, then reveal | Nice to have |
 | 5 | Points by position (Genres) | "{N} players scored for you" → your positions ranked by share of your points | Matchups, players | Tap a position to see your best player there | Nice to have |
 | 6 | Manager job (Sound Status) | "Every manager has a day job. What's yours?" → e.g. "The Pickpocket: {X}% of your points came off the waiver wire" | Transactions, matchups | Share | Core |
-| 7 | Your MVPs (Top Songs countdown) | "{N} players started for you. One carried you." → #3 → #2 → #1 over their highlight clips, one fact each → top 5 list | Matchups, players | Full-list button | Core |
+| 7 | Big games (Top Songs countdown) | "{N} players started for you. Some of them had a day." → your three biggest single games, #3 → #2 → #1, over their highlight clips, one fact each → top 5 list | Matchups, players | Full-list button | Core |
 | 8 | Draft class (Album crate) | "You drafted 16 players. Dig through them." → your steal and your bust | Draft picks, matchups | Swipe through draft cards | Core |
 | 9 | Bench points (new) | "Some of your best points never counted." → "207.9 points left on the bench: 88.4% efficiency, 11th of 14" → the 5 players who cost you most from the bench → your worst start/sit call | Rosters, matchups | Full-list button | Core |
 | 10 | Injury report (new) | "Your players missed {N} games." → your most costly injury: player, games missed, about {X} points lost at his average → full injury list | Weekly stats, matchups, players | Full-list button | Core |
@@ -129,7 +129,7 @@ These are the patterns from Spotify's Wrapped, turned into rules for every chapt
 4. **One layout for every top list.** "Your top X" → a collage of images → numbered 1–5 → share, plus a full-list button.
 5. **Labels come with a reason.** Manager job, stadium and season title are each a short label plus one sentence of evidence.
 6. **Something to do every 2–3 chapters.** Guess, tap, swipe, open, flip, look around.
-7. **Highlights play wherever one player is the subject.** Your first pick, the MVP countdown, your best pickup and your #1 player card run over that player's highlight clip.
+7. **Highlights play wherever one player is the subject.** Your first pick, the big-games countdown, your best pickup and your #1 player card run over that player's highlight clip.
 8. **Every chapter has a fallback.** No trades, no waiver moves or no injuries get a short joke screen or a skipped chapter, never an empty one.
 9. **Bad seasons get the same love.** Each stat has copy for the top, the middle and the bottom of the league, so a toilet-bowl season reads as a story, not a failure.
 10. **Copy voice.** English, informal, short lines, trash talk among friends. Roast the football, never the person.
@@ -143,7 +143,7 @@ Every screen shares the same frame, so people learn the controls once.
 - **Top bar:** back on the left, mute on the right. The center shows the league logo on teaser screens and the "now playing" player on screens with music.
 - **Progress:** a thin segmented bar at the very top, one segment per chapter.
 - **Bottom bar:** next on the left, a "Share" pill in the center, and a "Full list" button on the right of list screens.
-- **Navigation:** tap the right or left half, swipe, or use the arrow keys on desktop. Holding a finger down pauses.
+- **Navigation:** tap the right or left half, swipe, or use the arrow keys on desktop. Screens never move on by themselves: each one waits for a tap, swipe or key.
 - **Share images:** every payoff screen exports as a 9:16 image for WhatsApp or Instagram stories. It shows the league name, season and site link.
 
 ## Look and feel
@@ -198,7 +198,7 @@ First track list, to refine later. Each track is checked on Spotify when the lis
 | 4 | Roster age | "Forever Young", Alphaville |
 | 5 | Points by position | "Jump Around", House of Pain |
 | 6 | Manager job | "9 to 5", Dolly Parton |
-| 7 | Your MVPs | "Remember the Name", Fort Minor |
+| 7 | Big games | "Remember the Name", Fort Minor |
 | 8 | Draft class | "Welcome to the Jungle", Guns N' Roses |
 | 9 | Bench points | "Sitting, Waiting, Wishing", Jack Johnson |
 | 10 | Injury report | "Hurt", Johnny Cash |
@@ -249,3 +249,6 @@ Folder layout in the `touchback` repo:
 - The time machine waits for a league with more than one season.
 - Music: official NFL themes and songs through Spotify's embed player, starting from the first track list in Video and music.
 - Manager jobs and stadium settings stay as listed for the first draft.
+- Screens never move on by themselves; each one waits for a tap, swipe or key.
+- Chapter 7 counts down your three biggest single-game performances, so the player card pack (19) stays the only season-long ranking of your players.
+- The story greets each manager by Sleeper username, not team name.

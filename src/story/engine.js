@@ -160,7 +160,7 @@ export function renderTemplate(template, scopes, missing = []) {
 }
 
 // Fields that hold a path or a condition, never text to render.
-const RESERVED = new Set(['type', 'if', 'each', 'reverse', 'variantBy', 'variants', 'items', 'item', 'limit', 'duration', 'share', 'fullList', 'lists', 'gate', 'highlight', 'id']);
+const RESERVED = new Set(['type', 'if', 'each', 'reverse', 'variantBy', 'variants', 'items', 'item', 'limit', 'share', 'fullList', 'lists', 'gate', 'highlight', 'id']);
 // Arrays under these keys keep every entry that passes its "if"; any other
 // array of { text } entries is a list of alternatives: the first match wins.
 const MULTI = new Set(['lines', 'stats', 'facts']);
@@ -268,7 +268,6 @@ function playableChapters(story, wrap) {
 
 export function buildStory(story, wrap) {
   const missing = [];
-  const timing = story.timing ?? {};
   const chapters = [];
   const screens = [];
   for (const { ch, expanded, fallback } of playableChapters(story, wrap)) {
@@ -294,7 +293,6 @@ export function buildStory(story, wrap) {
       const items = resolveItems(spec, scopes, here, { limit: spec.limit ?? (spec.type === 'list' ? 5 : null) });
       const fullList = spec.fullList ? { title: renderTemplate(spec.fullList.title ?? '', scopes, here), items: resolveItems(spec.fullList, scopes, here) } : null;
       const lists = spec.lists?.map((l) => ({ title: renderTemplate(l.title ?? '', scopes, here), items: resolveItems(l, scopes, here, { limit: l.limit }) }));
-      const duration = spec.duration ?? (spec.gate || kind === 'interactive' ? 0 : (timing[spec.type] ?? timing.default ?? 0));
       screens.push({
         id: `${ch.id}.${indexInChapter + 1}`,
         chapterIndex,
@@ -303,7 +301,6 @@ export function buildStory(story, wrap) {
         type: spec.type,
         kind,
         gate: spec.gate ?? null,
-        duration,
         share,
         ...resolveFields(spec, scopes, here),
         ...(items ? { items } : {}),

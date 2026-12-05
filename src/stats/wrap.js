@@ -74,7 +74,7 @@ export function computeWrap(season, rid) {
   // ---- 6 Manager job ------------------------------------------------------------------------------
   const managerJob = L.jobs.get(rid);
 
-  // ---- 7 Big games (the MVP countdown) ----------------------------------------------------------
+  // ---- 7 Big games (biggest single games) -------------------------------------------------------
   // Your biggest single-game performances, one per player. The season-long
   // top 5 are the player card pack (chapter 19); this is their top songs to
   // the card pack's top artists.

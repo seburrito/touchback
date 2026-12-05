@@ -17,7 +17,7 @@
 }
 ```
 
-The progress bar has one segment per chapter that plays.
+The progress bar has one segment per chapter that plays. Screens never move on by themselves: every screen waits for a tap, swipe or key.
 
 ## Screens
 
@@ -28,7 +28,6 @@ The progress bar has one segment per chapter that plays.
 | `each` | Path to a list: one screen per entry (`reverse: true` flips the order) |
 | `share` | `true` or a condition: shows the Share button. Teasers never get one |
 | `gate` | `"tap"`: waits for a tap (the first screen, which also unlocks sound) |
-| `duration` | Milliseconds before the screen moves on by itself; `0` waits. Defaults come from `timing` |
 | `variants` + `variantBy` | Field overrides picked by a value (default path: `variant`, e.g. `top`/`middle`/`bottom`) |
 | `items` + `item` | A list: a path plus a template per entry, or a literal list of template objects. Lists show 5 unless `limit` says otherwise |
 | `fullList` | `{ "title", "items", "item" }` for the Full list button |

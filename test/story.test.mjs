@@ -92,7 +92,6 @@ const wrap = {
 };
 
 const story = {
-  timing: { teaser: 6000, default: 10000 },
   chapters: [
     {
       id: 'kickoff',
@@ -156,7 +155,7 @@ const story = {
       data: 'empty',
       if: 'count > 0',
       screens: [{ type: 'stat', headline: 'You did it {count} times' }],
-      fallback: [{ type: 'stat', headline: 'Nothing to see here', duration: 4000 }],
+      fallback: [{ type: 'stat', headline: 'Nothing to see here' }],
     },
     { id: 'skipped', n: 6, data: 'empty', if: 'count > 0', screens: [{ type: 'stat', headline: 'never' }] },
     { id: 'disabled', n: 7, enabled: false, screens: [{ type: 'stat', headline: 'never' }] },
@@ -188,18 +187,16 @@ test('tracks: a single track or the first alternative that matches', () => {
   assert.equal(built.chapters[2].track, null);
 });
 
-test('screens: kinds, durations, gates and sharing', () => {
+test('screens: kinds, gates and sharing', () => {
   const k = byId['kickoff.1'];
   assert.equal(k.headline, 'Get ready, tester');
   assert.equal(k.kind, 'teaser');
   assert.equal(k.gate, 'Tap to start');
-  assert.equal(k.duration, 0, 'a gate waits');
   assert.equal(k.share, false, 'teasers never share');
-  assert.equal(byId['points.1'].duration, 6000);
-  assert.equal(byId['points.2'].duration, 10000);
+  assert.equal(byId['points.1'].kind, 'teaser');
+  assert.equal(byId['points.2'].kind, 'payoff');
+  assert.equal(byId['points.2'].share, true);
   assert.equal(byId['games.4'].kind, 'interactive');
-  assert.equal(byId['games.4'].duration, 0, 'interactive screens wait');
-  assert.equal(byId['empty.1'].duration, 4000, 'an explicit duration wins');
   assert.equal(byId['end.1'].kind, 'interactive');
   assert.equal(byId['end.2'].kind, 'payoff');
 });
