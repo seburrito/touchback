@@ -135,18 +135,19 @@ async function main() {
     line(`  ${season.teams.get(id).teamName.padEnd(28)} ${t.title.padEnd(24)} ${jobValue(t)} ${t.label} (${ordinal(t.rank)})`);
   }
 
-  h('7 Your MVPs (all 17 weeks, points while started)');
-  line(`${c.mvps.playersStarted} players started for you.`);
-  for (const m of c.mvps.countdown) {
+  h('7 Big games (the MVP countdown: best single game per player, all 17 weeks)');
+  line(`${c.bigGames.playersStarted} players started for you, ${c.bigGames.starts} starts in all.`);
+  for (const m of c.bigGames.countdown) {
     const facts = {
+      decided: `without him you'd have lost by ${fmtPts(m.wouldHaveLostBy)}`,
+      bracket: `came in the ${m.game.kind === 'playoff' ? 'playoff' : m.game.kind === 'toilet' ? 'toilet-bowl' : 'consolation'} game for ${m.game.bracket?.placesAtStake?.map(ordinal).join('/')}, and you won it`,
+      leagueRank: `${ordinal(m.leagueRankThisWeek.rank)} best of ${m.leagueRankThisWeek.of} starters in the league that week`,
       acquired: howLabel(m.acquired),
-      bestGame: m.bestGame && `best game: week ${m.bestGame.week}, ${fmtPts(m.bestGame.pts)} vs. ${m.bestGame.opponent}`,
-      streak: m.streak && `${m.streak.length} straight starts in double digits (weeks ${m.streak.from}–${m.streak.to})`,
-      share: `${fmtPct(m.share)} of your points`,
+      share: `${fmtPct(m.shareOfTeam)} of your points that week`,
     };
-    line(`  #${m.rank} ${m.name} (${m.position}) ${fmtPts(m.pts)} in ${m.starts} starts. Fact: ${facts[m.fact]}`);
+    line(`  #${m.rank} ${m.name} (${m.position}), week ${m.week} vs. ${m.nflOpponent}: ${fmtPts(m.pts)}. ${m.game.result} ${fmtPts(m.game.pts)}–${fmtPts(m.game.oppPts)} vs. ${m.game.opponent.teamName}. Fact: ${facts[m.fact]}`);
   }
-  line(`Top 5: ${c.mvps.top5.map((m) => `${m.rank}. ${m.name} ${fmtPts(m.pts)}`).join(' · ')}`);
+  line(`Top 5: ${c.bigGames.top5.map((m) => `${m.rank}. ${m.name} wk ${m.week} ${fmtPts(m.pts)}`).join(' · ')}`);
 
   h('8 Draft class');
   line(`You drafted ${c.draftClass.picks} players.`);

@@ -74,13 +74,26 @@ export function computeWrap(season, rid) {
   // ---- 6 Manager job ------------------------------------------------------------------------------
   const managerJob = L.jobs.get(rid);
 
-  // ---- 7 MVPs ------------------------------------------------------------------------------------
+  // ---- 7 Big games (the MVP countdown) ----------------------------------------------------------
+  // Your biggest single-game performances, one per player. The season-long
+  // top 5 are the player card pack (chapter 19); this is their top songs to
+  // the card pack's top artists.
   const top = a.starters.slice(0, 5).map((p, i) => ({ rank: i + 1, ...starterCard(season, a, p) }));
-  const mvps = {
+  const gameWeeks = new Set(a.realGames.map((g) => g.week));
+  const bestPerPlayer = new Map();
+  for (const x of season.playerWeeks.get(rid)) {
+    if (!x.started || !gameWeeks.has(x.week)) continue;
+    if (!bestPerPlayer.has(x.pid) || x.pts > bestPerPlayer.get(x.pid).pts) bestPerPlayer.set(x.pid, x);
+  }
+  const performances = [...bestPerPlayer.values()]
+    .sort((x, y) => y.pts - x.pts)
+    .map((x, i) => performanceCard(season, L, a, x, i + 1, teamRef));
+  const bigGames = {
     playersStarted: a.starters.length,
-    top5: top,
-    countdown: pickCountdownFacts(top.slice(0, 3)).reverse(),
-    full: a.starters.map((p, i) => ({ rank: i + 1, pid: p.pid, name: p.name, position: p.position, pts: p.startedPts, starts: p.starts })),
+    starts: season.playerWeeks.get(rid).filter((x) => x.started && x.pid).length,
+    countdown: pickPerformanceFacts(performances.slice(0, 3)).reverse(),
+    top5: performances.slice(0, 5),
+    full: performances,
   };
 
   // ---- 8 Draft class ---------------------------------------------------------------------------
@@ -281,6 +294,7 @@ export function computeWrap(season, rid) {
     },
     moments: {
       topPlayer: top[0] ?? null,
+      biggestGame: performances[0] ?? null,
       bestWeek: weeks.best,
       bestPickup,
       narrowestWin: rivals.narrowestWin,
@@ -324,7 +338,7 @@ export function computeWrap(season, rid) {
       rosterAge,
       pointsByPosition,
       managerJob,
-      mvps,
+      bigGames,
       draftClass,
       bench,
       injuries,
@@ -381,28 +395,80 @@ function starterCard(season, a, p) {
   };
 }
 
-// One fact per countdown player (#3, #2, #1), using a different kind of
-// fact for each where possible: how he was acquired, his best game, a streak.
-function pickCountdownFacts(top3) {
+// One single-game performance: the player's week, what it did to your
+// game and where it ranked among every starter in the league that week.
+function performanceCard(season, L, a, x, rank, teamRef) {
+  const player = a.players.find((p) => p.pid === x.pid);
+  const game = a.realGames.find((g) => g.week === x.week);
+  const info = season.nfl.player(x.pid);
+  const nflTeam = season.nfl.teamOf(x.pid, x.week);
+  const decided = game.result === 'W' && game.margin < x.pts;
+  return {
+    rank,
+    pid: x.pid,
+    name: info.name,
+    position: info.position,
+    nflTeam,
+    nflOpponent: season.nfl.opponentOf(nflTeam, x.week),
+    week: x.week,
+    pts: x.pts,
+    game: {
+      kind: game.kind,
+      opponent: teamRef(game.opponent),
+      pts: game.pts,
+      oppPts: game.oppPts,
+      result: game.result,
+      margin: game.margin,
+      bracket: game.bracketGame
+        ? {
+            side: game.bracketGame.side,
+            round: game.bracketGame.round,
+            rounds: game.bracketGame.rounds,
+            placesAtStake: game.bracketGame.placesAtStake ?? null,
+          }
+        : null,
+    },
+    shareOfTeam: game.pts ? round2(x.pts / game.pts) : 0,
+    decided, // you won, and without him you would have lost
+    wouldHaveLostBy: decided ? round2(x.pts - game.margin) : null,
+    leagueRankThisWeek: weeklyStarterRank(season, L, x.week, x.pts),
+    acquired: player?.acquired ?? null,
+  };
+}
+
+// Rank of a score among every player started by any team that week.
+function weeklyStarterRank(season, L, week, pts) {
+  let better = 0;
+  let of = 0;
+  for (const rid of season.rosterIds) {
+    for (const s of season.teamWeeks.get(rid)[week]?.starters ?? []) {
+      if (!s.pid) continue;
+      of++;
+      if (s.pts > pts) better++;
+    }
+  }
+  return { rank: better + 1, of };
+}
+
+// One fact per countdown performance, a different kind for each where
+// possible. The #1 picks first: it should be the one that carried you.
+function pickPerformanceFacts(top3) {
   const used = new Set();
   const options = (c) => {
     const list = [];
+    if (c.decided) list.push('decided');
+    if (c.game.bracket?.placesAtStake && c.game.result === 'W') list.push('bracket');
+    if (c.leagueRankThisWeek.rank <= 3) list.push('leagueRank');
     if (c.acquired && c.acquired.how !== 'draft') list.push('acquired');
-    if (c.streak?.length >= 3) list.push('streak');
-    if (c.bestGame) list.push('bestGame');
-    if (c.acquired?.how === 'draft') list.push('acquired');
     list.push('share');
+    if (c.acquired?.how === 'draft') list.push('acquired');
     return list;
   };
-  // Assign from #3 upward so the #1 gets whatever is left.
-  return [...top3]
-    .reverse()
-    .map((c) => {
-      const fact = options(c).find((f) => !used.has(f)) ?? options(c)[0];
-      used.add(fact);
-      return { ...c, fact };
-    })
-    .reverse();
+  return top3.map((c) => {
+    const fact = options(c).find((f) => !used.has(f)) ?? options(c)[0];
+    used.add(fact);
+    return { ...c, fact };
+  });
 }
 
 function computeRivals(a, teamRef) {
