@@ -119,6 +119,8 @@ Stadium settings for chapter 18, picked from the season's shape. Each one is a w
 - "A party at the Goat House, Blue Mountain State" for the wildest week-to-week swings
 - "The owner's box" for the champion
 
+The champion gets the owner's box. Everyone else gets the setting where they stand out most from the rest of the league, in standard deviations, among the ones they qualify for and are at least average at: 2 or more wins by fewer than 5 points (Lambeau), 2 or more extra wins in the second half of the regular season (Monday night), a losing streak of 3 or more (rain), or the league's top 3 for week-to-week swings (Goat House). Nobody qualifies: Monday night, for their best week. Each comes with one sentence of evidence, e.g. "Because you lost 6 in a row, weeks 11 to 16. Even the fans went home." In Arschteigrennen 2025 that gives 5 rainy stadiums, 4 Monday nights (2 of them for a best week), 2 Lambeaus, 2 Goat House parties and 1 owner's box.
+
 ## Storytelling rules
 
 These are the patterns from Spotify's Wrapped, turned into rules for every chapter. Reference screenshots of Spotify Wrapped 2026 are in `img/spotify-wrapped-example` (IMG_0014 to IMG_0062, in order; each shows the end state of a screen).
@@ -175,17 +177,17 @@ Animated player cards run everywhere, and real highlight clips play wherever one
 | Animated player cards | Sleeper headshots with parallax, glow and motion | Medium, built once in code | No real footage; also the fallback when a player has no clip |
 | Self-hosted clips cut from broadcasts | Best look, full control | High | NFL footage is copyrighted; not for a public site |
 
-The highlight script takes every player who gets a clip, searches YouTube for "{player} {season} highlights" on official NFL and team channels, keeps only short videos that can be embedded, and saves the best match to `data/highlights-2025.json` for review. YouTube's free quota allows about 100 searches a day, enough for one league; found IDs are cached, so each player is searched once. The YouTube Data API key stays out of the repo (e.g. in `.env`).
+The highlight script (`scripts/find-highlights.mjs`) takes every player who gets a clip, searches YouTube for "{player} {season} highlights", prefers official NFL and team channels, then broadcasters, then fan uploads, and short videos from the season, and saves the best match to `data/highlights-2025.json` for review. The NFL blocks its own and the teams' uploads from playing on other websites, although YouTube calls them embeddable, so every pick is first checked on YouTube's embed page. In practice the clips come from broadcasters such as CBS Sports and from fan uploads, which are marked `"source": "fan"` (`--official-only` skips them). YouTube's free quota allows about 100 searches a day, enough for one league; found IDs are kept, so each player is searched once.
 
-The stadium scenes for chapter 18 are wide panorama loops from free stock-video libraries such as Pexels or Pixabay; the Goat House scene uses a look-alike party house, not footage from the show. Dragging pans the scene, and so does tilting the phone through its motion sensors (iPhones ask for permission first).
+The stadium scenes for chapter 18 are looping videos cut from free Pexels clips by `scripts/build-stadium-loops.mjs` (sources and credits in `media/stadium/CREDITS.md`): 720p, wider than the phone, about 2 MB each. Rain and snow are drawn in the browser on top; baked into the video they tripled its size. The Goat House scene is a look-alike party, not footage from the show. Dragging sideways pans the scene, and so does tilting the phone (iPhones ask for permission first, from a tap); taps and vertical swipes still move the story.
 
 Music comes from official NFL themes and songs, played through Spotify's embed player rather than audio files we host:
 
-- Each chapter loads its own track into the embedded player, which doubles as the "now playing" element in the top bar. Spotify's [iFrame API](https://developer.spotify.com/documentation/embeds/references/iframe-api) can load a track and start or pause it from code.
+- Each chapter loads its own track into Spotify's embedded player, which stays hidden: the top bar names the track, and tapping the name opens the player. Spotify's [iFrame API](https://developer.spotify.com/documentation/embeds/references/iframe-api) loads a track and starts or pauses it from code.
 - Example: ["Heavy Action"](https://en.wikipedia.org/wiki/Heavy_Action), the Monday Night Football theme, is on Spotify. The first track list is in the table below.
-- Visitors who are not logged in to Spotify hear previews. Developers [report](https://community.spotify.com/t5/Spotify-for-Developers/Spotify-iframe-API-play-resume-starts-preview-playback-while/td-p/7430703) that starting playback from code also plays previews, and that it has broken at times, so it gets tested first.
+- Visitors who are not logged in to Spotify hear previews. Developers [report](https://community.spotify.com/t5/Spotify-for-Developers/Spotify-iframe-API-play-resume-starts-preview-playback-while/td-p/7430703) that starting playback from code also plays previews, and that it has broken at times. Tested in stage 5: it works. Previews last about 30 seconds and start over; readers logged in to Spotify in that browser hear the full song. Some phones refuse playback started from code: then the track name pulses, and one tap on the player's own play button starts the music.
 - Hosting the audio ourselves would need licenses; APM Music controls the rights to "Heavy Action" in North America. If Spotify playback fails, the fallback is YouTube embeds of official uploads.
-- Sound effects (whistle, crowd roar, helmet hit, card-pack rustle) come from royalty-free libraries.
+- Sound effects (a whistle at kickoff, a crowd roar for the big reveals, a helmet hit for head-to-heads, a card pack's rustle, a card's flick, a whoosh under the chapter wipe) are made in the browser with the Web Audio API: no files to host and nothing to license.
 - Browsers block sound until the first tap, so the start tap begins the soundtrack.
 
 First track list, to refine later. Each track is checked on Spotify when the list is wired up, and more official NFL themes replace songs as we find them there.
@@ -235,7 +237,7 @@ Folder layout in the `touchback` repo:
 - `data/` for those files
 - `src/` for screens, styles, the stats step and the story engine
 - `img/` for images (the Spotify screenshots already live in `img/spotify-wrapped-example`)
-- `media/` for sound effects and stadium loops
+- `media/` for the stadium loops (the sound effects are made in the browser)
 
 ## Decisions
 
@@ -253,3 +255,8 @@ Folder layout in the `touchback` repo:
 - Chapter 7 counts down your three biggest single-game performances, so the player card pack (19) stays the only season-long ranking of your players.
 - The story greets each manager by Sleeper username, not team name.
 - The look is Prime time (a night game on TV), picked over six other directions (Floodlights, Chalk talk, Jersey, Game program, Color rush and Blackout). Motion is its own step after the look.
+- Music plays through Spotify's embedded player, hidden behind the track name in the top bar; the speaker button mutes music and effects together.
+- Sound effects are made in the browser, not taken from sound libraries.
+- For now, highlight clips may come from broadcasters and fan uploads, marked as such, because the NFL blocks its own and the teams' uploads on other websites. Open: keep fan uploads, or show official clips only (most players would then have none).
+- The player card pack ends with a full-screen highlight reel of your #1.
+- Stadium loops come from Pexels; rain and snow are drawn in the browser.

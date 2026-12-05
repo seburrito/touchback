@@ -1,0 +1,65 @@
+{
+  "season": "2025",
+  "players": {
+    "11564": {
+      "name": "Drake Maye",
+      "videoId": "GE7dJY1KA1I",
+      "title": "Drake Maye's 5 TDs Lead Patriots to Dominant Win Over Jets | Game Recap",
+      "channel": "CBS Sports",
+      "source": "broadcaster",
+      "seconds": null,
+      "vertical": false,
+      "start": 5,
+      "query": "Drake Maye week 17 vs Jets highlights (web search; checked with YouTube oEmbed and the embed page)",
+      "found": "2026-12-05",
+      "reviewed": false
+    },
+    "12514": {
+      "name": "Emeka Egbuka",
+      "videoId": "ESdOupBsKB4",
+      "title": "Emeka Egbuka Week 5 Highlights | Every Target and Catch vs Seahawks",
+      "channel": "Curtain Call Replays",
+      "source": "fan",
+      "seconds": null,
+      "vertical": false,
+      "start": 5,
+      "query": "Emeka Egbuka week 5 highlights (web search; checked with YouTube oEmbed and the embed page)",
+      "found": "2026-12-05",
+      "reviewed": false
+    },
+    "6794": {
+      "name": "Justin Jefferson",
+      "videoId": null,
+      "note": "Every Vikings and NFL upload found is blocked from other websites, and no other upload played. The animated card stands in.",
+      "query": "Justin Jefferson 2025 highlights (web search)",
+      "found": "2026-12-05",
+      "reviewed": false
+    },
+    "12534": {
+      "name": "Kyle Monangai",
+      "videoId": "cH0rwW1P8x8",
+      "title": "Kyle Monangai 2025 Highlights | Every Run, Target, and Catch",
+      "channel": "Curtain Call Replays",
+      "source": "fan",
+      "seconds": null,
+      "vertical": false,
+      "start": 5,
+      "query": "Kyle Monangai 2025 highlights (web search; checked with YouTube oEmbed and the embed page)",
+      "found": "2026-12-05",
+      "reviewed": false
+    },
+    "12529": {
+      "name": "TreVeyon Henderson",
+      "videoId": "A1ZOF9bm4Zc",
+      "title": "TreVeyon Henderson Week 11 Highlights | Every Run, Target, and Catch vs Jets",
+      "channel": "Curtain Call Replays",
+      "source": "fan",
+      "seconds": null,
+      "vertical": false,
+      "start": 5,
+      "query": "TreVeyon Henderson week 11 highlights (web search; checked with YouTube oEmbed and the embed page)",
+      "found": "2026-12-05",
+      "reviewed": false
+    }
+  }
+}

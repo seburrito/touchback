@@ -115,7 +115,7 @@ const story = {
       data: 'points',
       track: [
         { if: 'rank <= 3', title: 'Top', artist: 'X' },
-        { title: 'Middle', artist: 'Y' },
+        { title: 'Middle', artist: 'Y', spotify: 'abc123' },
       ],
       screens: [
         { type: 'teaser', headline: 'Points' },
@@ -217,7 +217,7 @@ test('chapters: enabled ones play, a failed "if" uses the fallback or skips', ()
 
 test('tracks: a single track or the first alternative that matches', () => {
   assert.deepEqual(built.chapters[0].track, { title: 'Song', artist: 'Band' });
-  assert.deepEqual(built.chapters[1].track, { title: 'Middle', artist: 'Y' });
+  assert.deepEqual(built.chapters[1].track, { title: 'Middle', artist: 'Y', spotify: 'abc123' });
   assert.equal(built.chapters[2].track, null);
 });
 

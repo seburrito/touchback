@@ -12,13 +12,15 @@
   "data": "bench",              // which wrap.chapters entry the screens read
   "if": "gamesMissed > 0",      // play the screens only if this holds…
   "fallback": [ … ],            // …otherwise these (or skip the chapter)
-  "track": { "title": "…", "artist": "…" },  // or a list of { "if", "title", "artist" }
+  "track": { "title": "…", "artist": "…", "spotify": "…" },  // or a list of { "if", "title", "artist", "spotify" }
   "accent": "green",            // the chapter's color, see below
   "screens": [ … ]
 }
 ```
 
 `accent` picks the chapter's color from five roles, so each screen stays single-colored and neighboring chapters change color: `blue` for the frame and the season's shape (kickoff, manager job, waiver wire, final standing), `red` for drama and pain (draft day, big games, injuries, rivals), `green` for turf and points (points scored, bench, roster evolution, recap), `gold` for prizes and deals (player cards, trades, awards) and `chalk` for the neutral ones (draft class, luck). The colors themselves are in `src/app/app.css`; a chapter without `accent` gets `chalk`.
+
+`spotify` is the track's ID in its open.spotify.com link; without one the top bar shows the title dimmed and nothing plays.
 
 The progress bar has one segment per chapter that plays. Screens never move on by themselves: every screen waits for a tap, swipe or key.
 
@@ -31,6 +33,8 @@ The progress bar has one segment per chapter that plays. Screens never move on b
 | `each` | Path to a list: one screen per entry (`reverse: true` flips the order) |
 | `share` | `true` or a condition: shows the Share button. Teasers never get one |
 | `gate` | `"tap"`: waits for a tap (the first screen, which also unlocks sound) |
+| `sfx` | A sound effect when the screen comes in going forward: `whistle`, `roar`, `hit`, `rustle`, `flick` or `whoosh` (may be a list of alternatives) |
+| `clip` | A player ID: his highlight clip from `data/highlights-{season}.json` plays muted in place of the picture (`feature`, `countdown`, `reel`) |
 | `variants` + `variantBy` | Field overrides picked by a value (default path: `variant`, e.g. `top`/`middle`/`bottom`) |
 | `items` + `item` | A list: a path plus a template per entry, or a literal list of template objects. Every entry gets `n`, its place in the full list. Lists show 5 unless `limit` says otherwise |
 | `highlight` | In an `item`: a condition that marks your own row |
@@ -48,7 +52,7 @@ Each type borrows its structure from a Spotify Wrapped screen (in brackets; see 
 
 | Type | Shows | Fields |
 | --- | --- | --- |
-| `teaser` | A headline and a cheeky subline (Opening) | `big` above the headline (Opening's big number), `peek`: a card pack peeking in from the bottom edge, `hint` |
+| `teaser` | A headline and a cheeky subline (Opening) | `big` above the headline (Opening's big number), `peek`: a card pack peeking in from the bottom edge, `frame`: `bowl` draws a glowing stadium outline around the text (Listening Place's ticket), `hint` |
 | `stat` | One big number or word with its context (Minutes, Sound Status) | `kicker`, `big`, `label`, `body`, `grid`, `bar`, `stats`, `lines`, `note` |
 | `player` | One player's stat around his round headshot | `kicker`, `image`, `headline`, `meta`, `big`, `label`, `body` |
 | `feature` | A big square picture, then who and why (Intro Track, Top podcast) | `image`, `kicker`, `headline`, `meta`, `body` |
@@ -60,6 +64,8 @@ Each type borrows its structure from a Spotify Wrapped screen (in brackets; see 
 | `carousel` | Cards side by side; swipe or arrow keys (Recap, Wrapped Party) | `hint`, `items` with `kicker`, `collage`, `face`, `image`, `title`, `meta`, `body`, `grid`, `lists`, `lines`, `you`, `brand`, `share` |
 | `compare` | Two lists, one page each, with tabs | `hint`, `lists`, `note` |
 | `bracket` | Your bracket path, one round per tap; rounds still to come show as empty slots | `kicker`, `heading`, `items` with `title`, `meta`, `value`, `label`, `result`, `body`; `body` shows once every round is out |
+| `reel` | One player's highlight clip, full screen, his name low (Top artists video) | `clip`, `image` (shown until the clip plays), `kicker`, `headline`, `meta` |
+| `stadium` | A looping video wider than the phone; drag or tilt to look around (Listening Place) | `video`, `poster` (the still, also shown with reduced motion), `weather` (`rain` or `snow`), `kicker`, `headline`, `body`, `hint` |
 | `profile` | A face in a ring, a name and four facts (Audio Twin) | `face`, `kicker`, `headline`, `meta`, `grid`, `body` |
 | `versus` | Two sides joined by a line (Audio Twin, "How you're connected") | `kicker`, `heading`, `pairs` of `{ caption, left, right, winner, note }`, each side `{ face or image, title, value, label }`; `body` |
 | `guess` | A slider to guess before the reveal (Listening Age) | `headline`, `answer`, `hint` |

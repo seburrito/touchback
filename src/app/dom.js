@@ -20,6 +20,15 @@ export function h(tag, props, ...children) {
   return el;
 }
 
+// Replaces an element's children, except those marked data-keep: the
+// music's embed, which would reload if it were moved.
+export function fill(parent, ...children) {
+  const kept = [...parent.children].filter((c) => c.hasAttribute('data-keep'));
+  for (const c of [...parent.childNodes]) if (!kept.includes(c)) c.remove();
+  parent.insertBefore(append(document.createDocumentFragment(), children), kept[0] ?? null);
+  return parent;
+}
+
 export function append(el, children) {
   for (const c of [children].flat(Infinity)) {
     if (c == null || c === false || c === '') continue;
@@ -37,6 +46,8 @@ const ICONS = {
   list: 'M5 7h14M5 12h14M5 17h9',
   sound: 'M4 9v6h4l5 4V5L8 9H4zM16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12',
   muted: 'M4 9v6h4l5 4V5L8 9H4zM17 9l5 6M22 9l-5 6',
+  play: 'M8 5.5v13l10.5-6.5z',
+  drag: 'M7 8l-4 4 4 4M17 8l4 4-4 4M3 12h18',
 };
 
 export function icon(name) {

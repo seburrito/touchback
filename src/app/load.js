@@ -6,6 +6,7 @@ import { createSleeper } from '../data/sleeper.js';
 import { loadNflData } from '../data/nfl.js';
 import { buildSeason, computeWrap, findRosterId } from '../stats/index.js';
 import { buildStory } from '../story/engine.js';
+import { loadHighlights } from './clips.js';
 
 const CACHE = 'touchback-leagues-v1';
 
@@ -73,5 +74,6 @@ export async function loadStory({ username, leagueId, onProgress }) {
   const wrap = computeWrap(season, rosterId);
   const story = buildStory(storyDef, wrap);
   if (story.missing.length) console.warn('Story values missing:', story.missing);
-  return { user, wrap, story };
+  const highlights = await loadHighlights(league.season, (p) => fetchJsonAt(new URL(p, document.baseURI)));
+  return { user, wrap, story, highlights };
 }

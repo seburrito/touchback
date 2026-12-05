@@ -5,7 +5,7 @@
 // pack waiting to be opened) gets each input first through view.step.
 
 import { sleeperAvatarUrl } from '../data/sleeper.js';
-import { equalizer, h, icon, img } from './dom.js';
+import { equalizer, fill, h, icon, img } from './dom.js';
 import { playScreen, reducedMotion, wipe } from './motion.js';
 import { renderScreen } from './screens.js';
 import { canvasToBlob, drawShareImage, shareOrDownload } from './share.js';
@@ -15,7 +15,7 @@ import { canvasToBlob, drawShareImage, shareOrDownload } from './share.js';
 const LONG_PRESS_MS = 500;
 const SWIPE_PX = 40;
 
-export function createPlayer(phone, { story, wrap, sound, startAt = 0, onExit, onScreen }) {
+export function createPlayer(phone, { story, wrap, sound, highlights = {}, startAt = 0, onExit, onScreen }) {
   const { chapters, screens } = story;
   let index = -1;
   let view = null; // the rendered current screen
@@ -28,21 +28,37 @@ export function createPlayer(phone, { story, wrap, sound, startAt = 0, onExit, o
   const progress = h('div.progress', { 'aria-hidden': 'true' }, chapters.map((c, i) => h('div.seg', { title: c.title }, fills[i])));
 
   const leagueLogo = h('span.logo', { title: wrap.league.name }, img(sleeperAvatarUrl(wrap.league.avatar, true)) ?? wrap.league.name.slice(0, 1));
-  const nowPlaying = h('span.nowplaying', {}, equalizer(), h('span.nowplaying__text'));
+  // The chapter's track. Tapping it opens Spotify's own player (the dock).
+  const npText = h('span.nowplaying__text');
+  const nowPlaying = h(
+    'button.nowplaying',
+    { type: 'button', 'aria-haspopup': 'true', 'aria-expanded': 'false', onclick: () => sound.toggleDock() },
+    equalizer(),
+    icon('play'),
+    npText,
+  );
   const center = h('div.topbar__center', {}, leagueLogo, nowPlaying);
 
-  const muteBtn = h('button.round', { type: 'button', onclick: () => sound.toggleMute() });
-  const renderMute = () => {
+  const muteBtn = h('button.round.mute', { type: 'button', onclick: () => sound.toggleMute() });
+  const renderSound = () => {
     muteBtn.replaceChildren(icon(sound.muted ? 'muted' : 'sound'));
     muteBtn.setAttribute('aria-label', sound.muted ? 'Unmute' : 'Mute');
     muteBtn.setAttribute('aria-pressed', String(sound.muted));
+    const { status, track } = sound;
+    const music = Boolean(track?.spotify) && status !== 'unavailable';
+    nowPlaying.classList.toggle('nowplaying--planned', !music);
+    nowPlaying.classList.toggle('nowplaying--playing', status === 'playing');
+    nowPlaying.classList.toggle('nowplaying--tap', status === 'blocked');
+    nowPlaying.disabled = !music;
+    nowPlaying.setAttribute('aria-expanded', String(sound.dockOpen));
+    if (track) {
+      npText.replaceChildren(h('b', {}, track.title), ` · ${track.artist}`);
+      const what = `${track.title} · ${track.artist}`;
+      nowPlaying.title = !music ? `Planned track: ${what}` : status === 'blocked' ? `Tap to play ${what}` : `Now playing: ${what}. Open the Spotify player`;
+    }
   };
-  const offSound = sound.onChange(renderMute);
-  renderMute();
-  if (!sound.available) {
-    muteBtn.style.visibility = 'hidden'; // keeps the top bar's layout
-    nowPlaying.classList.add('nowplaying--planned');
-  }
+  const offSound = sound.onChange(renderSound);
+  if (!sound.available) muteBtn.style.visibility = 'hidden'; // keeps the top bar's layout
 
   const topbar = h(
     'header.topbar',
@@ -73,7 +89,7 @@ export function createPlayer(phone, { story, wrap, sound, startAt = 0, onExit, o
   // light that sweeps across now and then.
   const atmos = h('div.atmos', { 'aria-hidden': 'true' }, h('i.atmos__beam'));
 
-  phone.replaceChildren(atmos, progress, topbar, host, bottombar, sheet, toastEl);
+  fill(phone, atmos, progress, topbar, host, bottombar, sheet, toastEl);
   phone.classList.add('phone--story');
 
   // ---- Showing screens -------------------------------------------------------------
@@ -81,11 +97,13 @@ export function createPlayer(phone, { story, wrap, sound, startAt = 0, onExit, o
   const ctx = {
     wrap,
     site,
+    highlights,
     next: () => next(),
     prev: () => prev(),
     restart: () => show(0),
     exit: () => onExit?.(),
     invite: () => invite(),
+    fx: (name, opts) => sound.fx(name, opts),
   };
 
   function show(i, dir = 1) {
@@ -99,7 +117,8 @@ export function createPlayer(phone, { story, wrap, sound, startAt = 0, onExit, o
     const chapter = chapters[screen.chapterIndex];
     // A new chapter (or the story's start) wipes the old screen away; the
     // new one is live underneath straight away.
-    const newChapter = index < 0 || screens[index].chapterIndex !== screen.chapterIndex;
+    const first = index < 0;
+    const newChapter = first || screens[index].chapterIndex !== screen.chapterIndex;
     const wiping = newChapter && !reducedMotion();
     if (wiping) {
       const { accent, kind } = phone.dataset;
@@ -116,14 +135,14 @@ export function createPlayer(phone, { story, wrap, sound, startAt = 0, onExit, o
     phone.dataset.accent = chapter.accent ?? 'chalk'; // the look maps the role to a color
     phone.dataset.kind = screen.kind;
     phone.dataset.type = screen.type;
-    // Top bar: league logo on teasers, the chapter's track elsewhere.
-    const track = screen.kind !== 'teaser' && chapter.track;
-    leagueLogo.hidden = Boolean(track);
-    nowPlaying.hidden = !track;
-    if (track) {
-      nowPlaying.querySelector('.nowplaying__text').replaceChildren(h('b', {}, track.title), ` · ${track.artist}`);
-      nowPlaying.title = `${sound.available ? '' : 'Planned track: '}${track.title} · ${track.artist}`;
-    }
+    // The chapter's track starts with the chapter. Top bar: league logo on
+    // teasers, the track elsewhere.
+    sound.setTrack(chapter.track);
+    const showTrack = screen.kind !== 'teaser' && Boolean(chapter.track);
+    leagueLogo.hidden = showTrack;
+    nowPlaying.hidden = !showTrack;
+    if (wiping && !first) sound.fx('whoosh');
+    if (screen.sfx && dir > 0) sound.fx(screen.sfx, { delay: wiping ? 450 : 150 });
     shareBtn.hidden = !screen.share;
     listBtn.hidden = !screen.fullList;
     nextBtn.hidden = i === screens.length - 1;
@@ -180,20 +199,30 @@ export function createPlayer(phone, { story, wrap, sound, startAt = 0, onExit, o
   // ---- Gestures ----------------------------------------------------------------------------
   let down = null;
 
-  const ignore = (target) => target.closest('button, a, input, select, textarea, .sheet, [data-gesture]');
+  // A screen part with its own gesture keeps the pointer, except the
+  // stadium's look-around (data-gesture="look"): it takes sideways drags
+  // and passes on taps and vertical swipes.
+  const ignore = (target) => target.closest('button, a, input, select, textarea, .sheet, [data-gesture]:not([data-gesture="look"])');
 
   function onPointerDown(e) {
+    // A tap beside the open Spotify player puts it away, nothing more.
+    if (sound.dockOpen && !e.target.closest('.np, .nowplaying')) {
+      sound.closeDock();
+      return;
+    }
+    // Any first tap unlocks sound, a button's too; mute handles its own.
+    if (!e.target.closest('.mute, .np')) sound.unlock();
     if (e.button > 0 || ignore(e.target)) return;
-    sound.unlock();
-    down = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
+    down = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, look: Boolean(e.target.closest('[data-gesture="look"]')) };
   }
 
   function onPointerUp(e) {
     if (!down || e.pointerId !== down.id) return;
-    const { x, y, t } = down;
+    const { x, y, t, look } = down;
     down = null;
     const dx = e.clientX - x;
     const dy = e.clientY - y;
+    if (look && Math.abs(dx) > 10 && Math.abs(dx) >= Math.abs(dy)) return; // looking around, not a tap
     if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(dy)) return advance(dx < 0 ? 1 : -1, 'swipe');
     if (Math.abs(dy) > SWIPE_PX) return advance(dy < 0 ? 1 : -1, 'swipe');
     if (performance.now() - t > LONG_PRESS_MS) return;
@@ -208,6 +237,7 @@ export function createPlayer(phone, { story, wrap, sound, startAt = 0, onExit, o
   function onKey(e) {
     if (e.target.closest?.('input, textarea, select')) return;
     if (e.key === 'Escape' && sheetOpen) return closeSheet();
+    if (e.key === 'Escape' && sound.dockOpen) return sound.closeDock();
     if (sheetOpen || e.metaKey || e.ctrlKey || e.altKey) return;
     sound.unlock();
     if (e.key === ' ' && e.target.closest?.('button')) return; // Space presses the button
@@ -334,6 +364,8 @@ export function createPlayer(phone, { story, wrap, sound, startAt = 0, onExit, o
     destroy() {
       destroyed = true;
       offSound();
+      sound.closeDock();
+      sound.setTrack(null);
       phone.removeEventListener('pointerdown', onPointerDown);
       phone.removeEventListener('pointerup', onPointerUp);
       phone.removeEventListener('pointercancel', onPointerCancel);

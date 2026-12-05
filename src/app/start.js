@@ -4,7 +4,7 @@
 // you're found in it, the story starts.
 
 import { sleeperAvatarUrl } from '../data/sleeper.js';
-import { append, h, img } from './dom.js';
+import { append, fill, h, img } from './dom.js';
 import { availableSeasons, sleeper } from './load.js';
 
 export function showStart(phone, { username = '', leagueId = null, onPick }) {
@@ -23,7 +23,7 @@ export function showStart(phone, { username = '', leagueId = null, onPick }) {
   const results = h('div.start__results', { 'aria-live': 'polite' });
   const form = h('form.start__form', { onsubmit: (e) => (e.preventDefault(), lookup(input.value)) }, input, button);
 
-  phone.replaceChildren(
+  fill(phone,
     h(
       'section.start',
       {},

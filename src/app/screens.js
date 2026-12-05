@@ -8,8 +8,10 @@
 // 'key' or 'button') and returns true when the screen used the input, e.g.
 // to reveal the next bracket round or move a carousel with the arrow keys.
 
-import { h, img } from './dom.js';
+import { playClip } from './clips.js';
+import { h, icon, img } from './dom.js';
 import { reducedMotion } from './motion.js';
+import { startWeather } from './weather.js';
 
 const has = (v) => v != null && v !== '' && !(Array.isArray(v) && !v.length);
 const text = (tag, v) => (has(v) ? h(tag, {}, v) : null);
@@ -152,7 +154,7 @@ function teaser(s) {
   return {
     el: h(
       'section.screen.screen--teaser',
-      { class: has(s.big) ? 'screen--teaser-big' : '' },
+      { class: [has(s.big) ? 'screen--teaser-big' : '', has(s.frame) ? `screen--frame-${s.frame}` : ''].join(' ') },
       h('div.stack', {}, big(s.big), rich('h1.headline', s.headline), rich('p.subline', s.subline)),
       has(s.peek) ? h('div.pack.pack--peek', { 'aria-hidden': 'true' }, h('span.pack__title', {}, s.peek)) : null,
       s.hint ? h('p.hint.hint--pulse', {}, s.hint) : null,
@@ -209,13 +211,20 @@ function player(s) {
   };
 }
 
-// Intro Track, Top podcast: a big square picture, then who and why.
-function feature(s) {
+// The player's highlight clip, if he has one, in frame: it plays over his
+// picture once it really runs. Returns what stops it.
+const clipIn = (frame, s, ctx) => (has(s.clip) ? playClip(frame, ctx?.highlights?.[s.clip]) : () => {});
+
+// Intro Track, Top podcast: a big square picture, then who and why. With a
+// clip, the picture plays.
+function feature(s, ctx) {
+  const art = h('figure.art', { 'aria-hidden': 'true' }, h('span.art__initial', {}, initial(s.headline)), img(s.image, 'art__img'));
   return {
+    onHide: clipIn(art, s, ctx),
     el: h(
       'section.screen.screen--feature',
       {},
-      h('figure.art', { 'aria-hidden': 'true' }, h('span.art__initial', {}, initial(s.headline)), img(s.image, 'art__img')),
+      art,
       h(
         'div.stack',
         {},
@@ -232,14 +241,16 @@ function feature(s) {
   };
 }
 
-// Top songs countdown: the player fills the top of the screen (his
-// highlight clip goes there in the media stage); rank and story below.
-function countdown(s) {
+// Top songs countdown: the player fills the top of the screen, his
+// highlight clip playing there; rank and story below.
+function countdown(s, ctx) {
+  const bleed = h('div.bleed', { 'aria-hidden': 'true' }, img(s.image, 'bleed__img'));
   return {
+    onHide: clipIn(bleed, s, ctx),
     el: h(
       'section.screen.screen--countdown',
       {},
-      h('div.bleed', { 'aria-hidden': 'true' }, img(s.image, 'bleed__img')),
+      bleed,
       h(
         'div.stack',
         {},
@@ -348,6 +359,7 @@ function pack(s, ctx) {
     if (opened) return;
     opened = true;
     el.classList.add('pack--open');
+    ctx.fx?.('rustle');
     setTimeout(() => ctx.next(), reducedMotion() ? 0 : 700);
   };
   el.addEventListener('pointerup', open);
@@ -362,9 +374,151 @@ function pack(s, ctx) {
   };
 }
 
+// Top artists video message: your #1's highlight reel, full screen, with
+// only his name on it. Without a clip, his card floats there instead.
+function reel(s, ctx) {
+  const frame = h('div.reel', { 'aria-hidden': 'true' }, h('div.reel__card', {}, face(s.image, s.headline, 'reel__face')));
+  return {
+    onHide: clipIn(frame, s, ctx),
+    el: h(
+      'section.screen.screen--reel',
+      {},
+      frame,
+      h('div.reel__lower', {}, text('p.kicker', s.kicker), rich('h1.headline', s.headline), text('p.meta', s.meta)),
+    ),
+  };
+}
+
+// Listening Place: your stadium fills the screen as a looping video, wider
+// than the phone. Drag sideways, or tilt the phone, to look around; rain or
+// snow falls in front of it. Taps and vertical swipes still move the story.
+function stadium(s) {
+  const still = reducedMotion() || !has(s.video);
+  const media = still
+    ? img(s.poster, 'stadium__media')
+    : h('video.stadium__media', { muted: true, playsinline: true, loop: true, autoplay: true, preload: 'auto', poster: s.poster, disablepictureinpicture: true }, h('source', { src: s.video, type: 'video/mp4' }));
+  if (media && !still) media.muted = true; // the attribute alone doesn't count for autoplay everywhere
+  const scene = h('div.stadium__scene', {}, media);
+  const weather = has(s.weather) && !still ? h('canvas.stadium__weather') : null;
+  const view = h('div.stadium', { dataset: { gesture: 'look' }, 'aria-hidden': 'true' }, scene, weather);
+  const tilt = h('button.stadium__tilt', { type: 'button', hidden: true }, 'Tilt to look around');
+  const hint = has(s.hint) ? h('p.stadium__hint', {}, icon('drag'), h('span', {}, s.hint), tilt) : null;
+  const el = h(
+    'section.screen.screen--stadium',
+    {},
+    view,
+    h('div.stadium__top', {}, text('p.kicker', s.kicker), rich('h1.headline', s.headline)),
+    h('div.stadium__bottom', {}, hint, rich('p.body', s.body)),
+  );
+
+  // pan: 0 is the left edge of the scene, 1 the right edge.
+  let pan = still ? 0.5 : 0.3;
+  let target = 0.5;
+  let velocity = 0;
+  let drag = null;
+  let tiltFrom = null;
+  let tiltBase = 0.5;
+  let frame = 0;
+  let stopWeather = () => {};
+  const room = () => Math.max(0, scene.offsetWidth - view.offsetWidth);
+  const clamp = (v) => Math.max(0, Math.min(1, v));
+  const paint = () => {
+    scene.style.transform = `translateX(${-pan * room()}px)`;
+  };
+  const moved = () => el.classList.add('stadium--moved');
+
+  function tick() {
+    if (!drag) {
+      target = clamp(target + velocity);
+      velocity *= 0.92;
+      if (Math.abs(velocity) < 0.0002) velocity = 0;
+    }
+    pan += (target - pan) * (drag ? 0.5 : 0.08);
+    paint();
+    frame = requestAnimationFrame(tick);
+  }
+
+  view.addEventListener('pointerdown', (e) => {
+    drag = { x: e.clientX, from: target, last: e.clientX, t: performance.now() };
+    velocity = 0;
+  });
+  view.addEventListener('pointermove', (e) => {
+    if (!drag || !room()) return;
+    const dx = e.clientX - drag.x;
+    if (Math.abs(dx) > 6) moved();
+    target = clamp(drag.from - dx / room());
+    const now = performance.now();
+    velocity = (-(e.clientX - drag.last) / room()) * Math.min(1, 16 / Math.max(1, now - drag.t));
+    drag.last = e.clientX;
+    drag.t = now;
+  });
+  const release = () => {
+    drag = null;
+    tiltBase = target;
+    tiltFrom = null;
+  };
+  view.addEventListener('pointerup', release);
+  view.addEventListener('pointercancel', release);
+
+  // Tilting left and right turns your head. iPhones ask first, from a tap.
+  const onTilt = (e) => {
+    if (e.gamma == null || drag) return;
+    tiltFrom ??= e.gamma;
+    const next = clamp(tiltBase + (e.gamma - tiltFrom) / 50);
+    if (Math.abs(next - target) > 0.01) moved();
+    target = next;
+    velocity = 0;
+  };
+  const listenTilt = () => window.addEventListener('deviceorientation', onTilt);
+  const askTilt = globalThis.DeviceOrientationEvent?.requestPermission;
+  const touch = globalThis.matchMedia?.('(pointer: coarse)').matches ?? false;
+  if (typeof askTilt === 'function' && touch && !still) {
+    tilt.hidden = false;
+    tilt.addEventListener('click', () => {
+      askTilt
+        .call(globalThis.DeviceOrientationEvent)
+        .then((state) => {
+          if (state !== 'granted') return;
+          listenTilt();
+          tilt.hidden = true;
+        })
+        .catch(() => (tilt.hidden = true));
+    });
+  }
+
+  // The scene's shape comes from the video (or the still) once it loads.
+  const fit = () => {
+    const [w, hgt] = media?.videoWidth ? [media.videoWidth, media.videoHeight] : [media?.naturalWidth, media?.naturalHeight];
+    if (w && hgt) scene.style.setProperty('--a', (w / hgt).toFixed(3));
+    paint();
+  };
+  media?.addEventListener(still ? 'load' : 'loadedmetadata', fit);
+
+  return {
+    el,
+    shareData: () => shareOf(s),
+    onShow: () => {
+      fit();
+      if (!still) {
+        media?.play?.().catch(() => {}); // low-power mode: the poster stays
+        if (typeof askTilt !== 'function') listenTilt();
+        stopWeather = startWeather(weather, s.weather, { shift: () => pan * room() });
+      }
+      frame = requestAnimationFrame(tick);
+    },
+    onHide: () => {
+      cancelAnimationFrame(frame);
+      stopWeather();
+      window.removeEventListener('deviceorientation', onTilt);
+      media?.pause?.();
+    },
+  };
+}
+
+
 // Top artists: one trading card per player, #5 → #1, with the cards still
 // in the pack waiting behind it. Tap to flip; #1 is the rare one.
-function card(s) {
+function card(s, ctx) {
   const front = h(
     'div.card__face.card__front',
     {},
@@ -381,7 +535,10 @@ function card(s) {
     front,
     back,
   );
-  const flip = () => el.setAttribute('aria-pressed', String(el.classList.toggle('card--flipped')));
+  const flip = () => {
+    el.setAttribute('aria-pressed', String(el.classList.toggle('card--flipped')));
+    ctx.fx?.('flick');
+  };
   el.addEventListener('click', flip);
   el.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') flip();
@@ -515,7 +672,7 @@ function compare(s) {
 
 // Final standing: your bracket path, one round per tap. Rounds still to
 // come show as empty slots.
-function bracket(s) {
+function bracket(s, ctx) {
   const games = s.items ?? [];
   let shown = 0;
   const roundEls = games.map((g) =>
@@ -548,6 +705,7 @@ function bracket(s) {
     step: (dir) => {
       if (dir < 0 || shown >= games.length) return false;
       reveal();
+      ctx.fx?.('hit');
       return true;
     },
   };
@@ -654,7 +812,7 @@ function end(s, ctx) {
   };
 }
 
-const RENDERERS = { teaser, stat, player, feature, countdown, list, crate, pack, card, carousel, compare, bracket, profile, versus, guess, end };
+const RENDERERS = { teaser, stat, player, feature, countdown, reel, stadium, list, crate, pack, card, carousel, compare, bracket, profile, versus, guess, end };
 
 // The screen types story.json may use (checked by the tests).
 export const SCREEN_TYPES = Object.keys(RENDERERS);

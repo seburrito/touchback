@@ -89,3 +89,21 @@ test('NFL stats file scores players exactly like Sleeper did', { skip: Boolean(l
   }
   assert.ok(compared > 1000);
 });
+
+test('stadiums: the champion gets the box, everyone gets a setting with a reason', { skip: Boolean(loaded.error) }, () => {
+  const { season } = loaded;
+  const champion = [...season.places].find(([, p]) => p === 1)[0];
+  for (const rid of season.rosterIds) {
+    const s = computeWrap(season, rid).chapters.stadium;
+    if (rid === champion) assert.equal(s.id, 'owner');
+    else assert.notEqual(s.id, 'owner');
+    if (s.id === 'frozen') assert.ok(s.closeWins >= 2);
+    if (s.id === 'rain') assert.ok(s.streak.games >= 3 && s.streak.to - s.streak.from + 1 >= s.streak.games);
+    if (s.id === 'monday' && !s.fallback) assert.ok(s.surge.value >= 2);
+    if (s.id === 'goat') assert.ok(s.rank <= 3);
+  }
+  // seborrito lost six straight, weeks 11 to 16.
+  const me = computeWrap(season, findRosterId(season, { username: PLAN_USERNAME })).chapters.stadium;
+  assert.equal(me.id, 'rain');
+  assert.deepEqual(me.streak, { games: 6, from: 11, to: 16 });
+});

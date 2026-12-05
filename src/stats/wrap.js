@@ -299,6 +299,9 @@ export function computeWrap(season, rid) {
     variant: place === 1 ? 'champion' : inPlayoffs ? 'playoffs' : place === league.numTeams ? 'last' : 'toilet-bowl',
   };
 
+  // ---- 18 Your stadium ---------------------------------------------------------------------------
+  const stadium = { ...L.stadiums.get(rid), variant: L.stadiums.get(rid).id };
+
   // ---- 19 Player card pack -----------------------------------------------------------------------------
   const playerCards = {
     playersSuitedUp: a.starters.length,
@@ -385,6 +388,7 @@ export function computeWrap(season, rid) {
       luck,
       rivals,
       finalStanding,
+      stadium,
       playerCards,
       recap,
       awards,

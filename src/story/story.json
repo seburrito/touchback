@@ -11,24 +11,24 @@
   "chapters": [
     {
       "id": "kickoff", "n": 1, "act": 1, "title": "Kickoff", "accent": "blue", "priority": "core", "data": "kickoff",
-      "track": { "title": "Heavy Action", "artist": "Johnny Pearson" },
+      "track": { "title": "Heavy Action", "artist": "Johnny Pearson", "spotify": "6H00ld4ZfroZUVsH8Ec0vv" },
       "screens": [
         { "type": "teaser", "gate": "tap", "headline": "Get ready, {me.username}", "subline": "Your {league.season} season in {league.name}, wrapped.", "hint": "Tap to start" },
         {
-          "type": "teaser", "big": "{regularSeasonPoints|int}", "headline": "regular-season points were scored in {league.name}.",
+          "type": "teaser", "sfx": "whistle", "big": "{regularSeasonPoints|int}", "headline": "regular-season points were scored in {league.name}.",
           "subline": "{managers} managers. {weeks} weeks. Now it's your turn."
         }
       ]
     },
     {
       "id": "draftDay", "n": 2, "act": 1, "title": "Draft day", "accent": "red", "priority": "core", "data": "draftDay",
-      "track": { "title": "Lose Yourself", "artist": "Eminem" },
+      "track": { "title": "Lose Yourself", "artist": "Eminem", "spotify": "6GkTKjv1XbFVdI2D8vvDPu" },
       "if": "available",
       "screens": [
         { "type": "teaser", "headline": "Your season started at pick {pick.label}.", "subline": "Round {pick.round}, pick {pick.inRound}. No pressure." },
         {
           "type": "feature", "share": true,
-          "kicker": "Your first pick", "headline": "{player.name}", "meta": "{player.position} · {player.nflTeam|or:FA}", "image": "{player.pid|headshot}",
+          "kicker": "Your first pick", "headline": "{player.name}", "meta": "{player.position} · {player.nflTeam|or:FA}", "image": "{player.pid|headshot}", "clip": "{player.pid}",
           "body": [
             { "if": "value.posFinishRank && value.posFinishRank <= value.posDraftRank", "text": "**{startedPts|pts} points** for you in {starts|count:start}. Drafted as {player.position}{value.posDraftRank}, finished **{player.position}{value.posFinishRank}**. Called it." },
             { "if": "value.posFinishRank", "text": "**{startedPts|pts} points** for you in {starts|count:start}. Drafted as {player.position}{value.posDraftRank}, finished **{player.position}{value.posFinishRank}**." },
@@ -42,7 +42,7 @@
     },
     {
       "id": "pointsScored", "n": 3, "act": 1, "title": "Points scored", "accent": "green", "priority": "core", "data": "pointsScored",
-      "track": { "title": "Kernkraft 400", "artist": "Zombie Nation" },
+      "track": { "title": "Kernkraft 400", "artist": "Zombie Nation", "spotify": "0OXF9nqJ0YgqomAhmZPDZk" },
       "screens": [
         {
           "type": "teaser", "headline": "You scored a lot this year.", "subline": "We counted.",
@@ -85,7 +85,7 @@
     },
     {
       "id": "managerJob", "n": 6, "act": 2, "title": "Manager job", "accent": "blue", "priority": "core", "data": "managerJob",
-      "track": { "title": "9 to 5", "artist": "Dolly Parton" },
+      "track": { "title": "9 to 5", "artist": "Dolly Parton", "spotify": "4w3tQBXhn5345eUXDGBWZG" },
       "screens": [
         { "type": "teaser", "headline": "Every manager has a day job.", "subline": "What's yours?" },
         {
@@ -111,14 +111,14 @@
     },
     {
       "id": "bigGames", "n": 7, "act": 3, "title": "Big games", "accent": "red", "priority": "core", "data": "bigGames",
-      "track": { "title": "Remember the Name", "artist": "Fort Minor" },
+      "track": { "title": "Remember the Name", "artist": "Fort Minor", "spotify": "6ndmKwWqMozN2tcZqzCX4K" },
       "if": "countdown.length",
       "screens": [
         { "type": "teaser", "headline": "{playersStarted} players started for you.", "subline": "Some of them had a day. Here are your {countdown.length} biggest games." },
         {
-          "type": "countdown", "each": "countdown", "share": "$last",
+          "type": "countdown", "each": "countdown", "share": "$last", "sfx": [{ "if": "$last", "text": "roar" }],
           "intro": [{ "if": "$last", "text": "Your biggest game" }], "kicker": "#{rank}",
-          "headline": "{name}", "meta": "{position} · {nflTeam|or:FA} vs {nflOpponent|or:?} · week {week}", "image": "{pid|headshot}",
+          "headline": "{name}", "meta": "{position} · {nflTeam|or:FA} vs {nflOpponent|or:?} · week {week}", "image": "{pid|headshot}", "clip": "{pid}",
           "big": "{pts|pts}", "label": "points vs {game.opponent.teamName}",
           "body": [
             { "if": "fact == 'decided'", "text": "You won by {game.margin|pts}. Without him you'd have lost by **{wouldHaveLostBy|pts}**." },
@@ -145,7 +145,7 @@
     },
     {
       "id": "draftClass", "n": 8, "act": 3, "title": "Draft class", "accent": "chalk", "priority": "core", "data": "draftClass",
-      "track": { "title": "Welcome to the Jungle", "artist": "Guns N' Roses" },
+      "track": { "title": "Welcome to the Jungle", "artist": "Guns N' Roses", "spotify": "0G21yYKMZoHa30cYVi1iA8" },
       "if": "picks > 0",
       "screens": [
         {
@@ -180,7 +180,7 @@
     },
     {
       "id": "bench", "n": 9, "act": 3, "title": "Bench points", "accent": "green", "priority": "core", "data": "bench",
-      "track": { "title": "Sitting, Waiting, Wishing", "artist": "Jack Johnson" },
+      "track": { "title": "Sitting, Waiting, Wishing", "artist": "Jack Johnson", "spotify": "1dnXuEuApvuVqQCn0v9McL" },
       "screens": [
         { "type": "teaser", "headline": "Some of your best points never counted." },
         {
@@ -223,7 +223,7 @@
     },
     {
       "id": "injuries", "n": 10, "act": 3, "title": "Injury report", "accent": "red", "priority": "core", "data": "injuries",
-      "track": { "title": "Hurt", "artist": "Johnny Cash" },
+      "track": { "title": "Hurt", "artist": "Johnny Cash", "spotify": "28cnXtME493VX9NOw9cIUh" },
       "if": "gamesMissed > 0",
       "screens": [
         {
@@ -248,7 +248,7 @@
     },
     {
       "id": "waiverWire", "n": 11, "act": 4, "title": "Waiver wire", "accent": "blue", "priority": "core", "data": "waiverWire",
-      "track": { "title": "Smooth Criminal", "artist": "Michael Jackson" },
+      "track": { "title": "Smooth Criminal", "artist": "Michael Jackson", "spotify": "2bCQHF9gdG5BNDVuEIEnNk" },
       "if": "pickups > 0",
       "screens": [
         {
@@ -257,7 +257,7 @@
         },
         {
           "type": "feature", "share": true, "if": "best",
-          "kicker": "Your best pickup", "headline": "{best.name}", "meta": "{best.position} · picked up in week {best.week}", "image": "{best.pid|headshot}",
+          "kicker": "Your best pickup", "headline": "{best.name}", "meta": "{best.position} · picked up in week {best.week}", "image": "{best.pid|headshot}", "clip": "{best.pid}",
           "body": [
             { "if": "best.bid > 0", "text": "**{best.startedPts|pts} points** in your lineup after the pickup. He cost {best.bid|money}: **{best.perDollar|num:1} points per dollar**." },
             { "text": "**{best.startedPts|pts} points** in your lineup after the pickup. He cost nothing. Free money." }
@@ -306,7 +306,7 @@
     },
     {
       "id": "rosterEvolution", "n": 13, "act": 4, "title": "Roster evolution", "accent": "green", "priority": "core", "data": "rosterEvolution",
-      "track": { "title": "Changes", "artist": "David Bowie" },
+      "track": { "title": "Changes", "artist": "David Bowie", "spotify": "0LrwgdLsFaWh9VXIjBRe8t" },
       "screens": [
         { "type": "teaser", "headline": "Draft day vs. the final whistle.", "subline": "{moves.pickups|count:pickup}, {moves.trades|count:trade}, {moves.departures|count:player} shown the door." },
         {
@@ -368,7 +368,7 @@
     },
     {
       "id": "luck", "n": 15, "act": 5, "title": "Luck", "accent": "chalk", "priority": "core", "data": "luck",
-      "track": { "title": "Ironic", "artist": "Alanis Morissette" },
+      "track": { "title": "Ironic", "artist": "Alanis Morissette", "spotify": "4oGTdOClZUxcM2H3UmXlwL" },
       "screens": [
         { "type": "teaser", "headline": "Did the schedule hate you?" },
         {
@@ -396,7 +396,7 @@
     },
     {
       "id": "rivals", "n": 16, "act": 5, "title": "Rivals", "accent": "red", "priority": "core", "data": "rivals",
-      "track": { "title": "Seven Nation Army", "artist": "The White Stripes" },
+      "track": { "title": "Seven Nation Army", "artist": "The White Stripes", "spotify": "3dPQuX8Gs42Y7b454ybpMR" },
       "screens": [
         { "type": "teaser", "headline": "Every season has a villain.", "subline": "Yours has a name." },
         {
@@ -432,7 +432,7 @@
           ]
         },
         {
-          "type": "versus", "share": true, "if": "narrowestWin || narrowestLoss",
+          "type": "versus", "share": true, "if": "narrowestWin || narrowestLoss", "sfx": "hit",
           "kicker": "Photo finishes",
           "pairs": [
             {
@@ -454,8 +454,8 @@
     {
       "id": "finalStanding", "n": 17, "act": 5, "title": "Final standing", "accent": "blue", "priority": "core", "data": "finalStanding",
       "track": [
-        { "if": "bracket == 'playoffs'", "title": "The Best", "artist": "Tina Turner" },
-        { "title": "Mad World", "artist": "Gary Jules" }
+        { "if": "bracket == 'playoffs'", "title": "The Best", "artist": "Tina Turner", "spotify": "6pPWRBubXOBAHnjl5ZIujB" },
+        { "title": "Mad World", "artist": "Gary Jules", "spotify": "3JOVTQ5h8HGFnDdp4VT3MP" }
       ],
       "screens": [
         { "type": "teaser", "headline": "Then came December." },
@@ -493,14 +493,44 @@
       ]
     },
     {
+      "id": "stadium", "n": 18, "act": 6, "title": "Your stadium", "accent": "green", "priority": "nice", "data": "stadium",
+      "track": [
+        { "if": "id == 'owner'", "title": "Hall of Fame", "artist": "The Script", "spotify": "1X1DWw2pcNZ8zSub3uhlNz" },
+        { "if": "id == 'frozen'", "title": "Eye of the Tiger", "artist": "Survivor", "spotify": "2HHtWyy5CgaQbC7XSoOb0e" },
+        { "if": "id == 'rain'", "title": "Everybody Hurts", "artist": "R.E.M.", "spotify": "6PypGyiu0Y2lCDBN1XZEnP" },
+        { "if": "id == 'goat'", "title": "Party Rock Anthem", "artist": "LMFAO", "spotify": "0IkKz2J93C94Ei4BvDop7P" },
+        { "title": "In the Air Tonight", "artist": "Phil Collins", "spotify": "7Dbg5O9nNWu6SWxDjJ9qoq" }
+      ],
+      "screens": [
+        {
+          "type": "teaser", "frame": "bowl", "headline": "We booked you a seat.", "subline": "Cheap seats, sorry.",
+          "variants": { "owner": { "subline": "Not the cheap seats this time." } }
+        },
+        {
+          "type": "stadium", "share": true, "hint": "Drag to look around",
+          "video": "media/stadium/{id}.mp4", "poster": "media/stadium/{id}.jpg",
+          "weather": [{ "if": "id == 'frozen'", "text": "snow" }, { "if": "id == 'rain'", "text": "rain" }],
+          "kicker": "Your stadium", "headline": "{title}",
+          "body": [
+            { "if": "id == 'owner'", "text": "Because you won the whole thing. **{record|record}** and a title: champions don't buy tickets." },
+            { "if": "id == 'frozen'", "text": "Because you won **{closeWins|count:game} by fewer than 5 points**. Ice in your veins." },
+            { "if": "id == 'rain'", "text": "Because you lost **{streak.games} in a row**, weeks {streak.from} to {streak.to}. Even the fans went home." },
+            { "if": "id == 'goat'", "text": "Because your weeks swung from **{swings.low|pts}** to **{swings.high|pts} points**. Wild nights, rough mornings." },
+            { "if": "fallback", "text": "Because of week {best.week}: **{best.pts|pts} points**. Every season deserves one night under the lights." },
+            { "text": "Because you went **{surge.late|record}** from week {surge.fromWeek} on, after a {surge.early|record} start. You came alive under the lights." }
+          ]
+        }
+      ]
+    },
+    {
       "id": "playerCards", "n": 19, "act": 6, "title": "Player card pack", "accent": "gold", "priority": "core", "data": "playerCards",
-      "track": { "title": "Thunderstruck", "artist": "AC/DC" },
+      "track": { "title": "Thunderstruck", "artist": "AC/DC", "spotify": "57bgtoPSgt236HzfBOd8kj" },
       "if": "cards.length",
       "screens": [
         { "type": "teaser", "headline": "{playersSuitedUp} players suited up for you.", "subline": "Your top {cards.length} are in this pack.", "peek": "Your top players" },
         { "type": "pack", "hint": "Swipe up to open", "headline": "Your top players", "side": "TOUCHBACK {league.season}", "meta": "Card pack · No. 1–{cards.length}" },
         {
-          "type": "card", "each": "cards", "reverse": true, "share": "$last", "hint": "Tap to flip",
+          "type": "card", "each": "cards", "reverse": true, "share": "$last", "hint": "Tap to flip", "sfx": [{ "if": "rank == 1", "text": "roar" }],
           "rank": "{rank}", "rare": [{ "if": "rank == 1", "text": "yes" }],
           "kicker": "#{rank}",
           "heading": [{ "if": "rank == 1", "text": "Your top player" }],
@@ -526,6 +556,10 @@
           }
         },
         {
+          "type": "reel", "clip": "{cards.0.pid}", "image": "{cards.0.pid|headshot}",
+          "kicker": "Highlight reel", "headline": "{cards.0.name}", "meta": "Your #1 · {cards.0.pts|pts} points"
+        },
+        {
           "type": "list", "share": true, "heading": "Your top {cards.length}", "subline": "Points in your lineup",
           "items": "cards",
           "item": { "title": "{name}", "meta": "{position} · {nflTeam|or:FA}", "value": "{pts|pts}", "image": "{pid|headshot}" },
@@ -535,7 +569,7 @@
     },
     {
       "id": "recap", "n": 22, "act": 6, "title": "Recap cards", "accent": "green", "priority": "core", "data": "recap",
-      "track": { "title": "Don't Stop Me Now", "artist": "Queen" },
+      "track": { "title": "Don't Stop Me Now", "artist": "Queen", "spotify": "5T8EDUDqKcs6OSOwEsfqG7" },
       "screens": [
         { "type": "teaser", "headline": "What a season!", "subline": "Look at everything you did." },
         {
@@ -581,7 +615,7 @@
     },
     {
       "id": "awards", "n": 23, "act": 6, "title": "League awards", "accent": "gold", "priority": "core", "data": "awards",
-      "track": { "title": "We Are the Champions", "artist": "Queen" },
+      "track": { "title": "We Are the Champions", "artist": "Queen", "spotify": "7ccI9cStQbQdystvc6TvxD" },
       "screens": [
         { "type": "teaser", "headline": "The whole league, one stage.", "subline": "{league.name} {league.season}: the awards." },
         {

@@ -311,7 +311,7 @@ export function buildStory(story, wrap) {
       title: ch.title,
       act: ch.act,
       accent: ch.accent ?? null,
-      track: track && { title: track.title, artist: track.artist },
+      track: track && { title: track.title, artist: track.artist, ...(track.spotify ? { spotify: track.spotify } : {}) },
       fallback,
       screenCount: expanded.length,
       firstScreen: screens.length,

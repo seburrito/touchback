@@ -2,7 +2,7 @@
 // ?user=seborrito&league=1215332909943107584 skips straight to the story;
 // &chapter=bench jumps to a chapter.
 
-import { h } from './dom.js';
+import { fill, h } from './dom.js';
 import { loadStory, WrapError } from './load.js';
 import { createPlayer } from './player.js';
 import { createSound } from './sound.js';
@@ -10,6 +10,7 @@ import { showStart } from './start.js';
 
 const phone = document.querySelector('.phone');
 const sound = createSound();
+phone.append(sound.dock);
 let player = null;
 let run = 0;
 
@@ -46,12 +47,12 @@ async function showStory(username, leagueId, chapterId) {
   const mine = run;
   const bar = h('i.loading__fill');
   const step = h('p.muted', {}, 'Fetching your season from Sleeper…');
-  phone.replaceChildren(
+  fill(phone,
     h('section.loading', {}, h('h1.headline', {}, 'Building your season'), h('div.loading__bar', { role: 'progressbar', 'aria-label': 'Loading' }, bar), step),
   );
   const started = performance.now();
   try {
-    const { wrap, story } = await loadStory({
+    const { wrap, story, highlights } = await loadStory({
       username,
       leagueId,
       onProgress: (done, total) => {
@@ -70,15 +71,16 @@ async function showStory(username, leagueId, chapterId) {
       story,
       wrap,
       sound,
+      highlights,
       startAt,
       onExit: () => navigate({ user: username }),
     });
-    window.touchback = { player, wrap, story };
+    window.touchback = { player, wrap, story, sound };
   } catch (err) {
     if (mine !== run) return;
     console.error(err);
     const message = err instanceof WrapError ? err.message : "Something went wrong loading this season. Check your connection and try again.";
-    phone.replaceChildren(
+    fill(phone,
       h(
         'section.loading',
         {},

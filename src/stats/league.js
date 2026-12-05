@@ -1,6 +1,7 @@
 // League-wide pass: analyzes every team, so each user's numbers can be
 // ranked, assigns every manager a job, and picks the league awards.
 
+import { assignStadiums } from './stadium.js';
 import { analyzeTeam } from './team.js';
 import { maxBy, mean, minBy, round2, stdDev } from './util.js';
 
@@ -191,5 +192,6 @@ export function analyzeLeague(season) {
     analyses,
     jobs: assignJobs(analyses),
     awards: pickAwards(season, analyses),
+    stadiums: assignStadiums(season, analyses),
   };
 }
