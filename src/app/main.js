@@ -37,6 +37,7 @@ function route() {
   }
   showStart(phone, {
     username: user ?? remembered,
+    leagueId: league,
     onPick: ({ username, leagueId }) => navigate({ user: username, league: leagueId }),
   });
 }

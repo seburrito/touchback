@@ -1,6 +1,8 @@
 // The story player: the shared screen frame (PLAN.md, "Screen frame") and
 // everything that moves you through the screens. Tap the right or left
 // half, swipe, or use the arrow keys. Screens never move on by themselves.
+// A screen with steps of its own (a bracket revealing round by round, a
+// pack waiting to be opened) gets each input first through view.step.
 
 import { sleeperAvatarUrl } from '../data/sleeper.js';
 import { equalizer, h, icon, img } from './dom.js';
@@ -50,7 +52,7 @@ export function createPlayer(phone, { story, wrap, sound, startAt = 0, onExit, o
 
   const host = h('main.screen-host', { 'aria-live': 'polite' });
 
-  const nextBtn = h('button.next', { type: 'button', 'aria-label': 'Next', onclick: () => next() }, h('span.next__label', {}, 'Next'), h('span.round', {}, icon('down')));
+  const nextBtn = h('button.next', { type: 'button', 'aria-label': 'Next', onclick: () => advance(1, 'button') }, h('span.next__label', {}, 'Next'), h('span.round', {}, icon('down')));
   const shareBtn = h('button.pill.share', { type: 'button', onclick: () => openShare() }, 'Share this story');
   const listBtn = h('button.round.fulllist', { type: 'button', 'aria-label': 'Full list', onclick: () => openFullList() }, h('span', {}, 'Full', h('br'), 'list'));
   const bottombar = h('footer.bottombar', {}, nextBtn, shareBtn, listBtn);
@@ -69,12 +71,15 @@ export function createPlayer(phone, { story, wrap, sound, startAt = 0, onExit, o
   phone.classList.add('phone--story');
 
   // ---- Showing screens -------------------------------------------------------------
+  const site = `${location.host}${location.pathname}`.replace(/\/index\.html$/, '/');
   const ctx = {
     wrap,
+    site,
     next: () => next(),
     prev: () => prev(),
     restart: () => show(0),
     exit: () => onExit?.(),
+    invite: () => invite(),
   };
 
   function show(i, dir = 1) {
@@ -129,6 +134,14 @@ export function createPlayer(phone, { story, wrap, sound, startAt = 0, onExit, o
     if (index < screens.length - 1) show(index + 1, 1);
   }
 
+  // Every input goes through here: the screen may use it for a step of its
+  // own before the story moves on.
+  function advance(dir, source) {
+    if (view?.step?.(dir, source)) return;
+    if (dir > 0) next();
+    else prev();
+  }
+
   function prev() {
     if (index > 0) show(index - 1, -1);
     else show(0);
@@ -162,12 +175,11 @@ export function createPlayer(phone, { story, wrap, sound, startAt = 0, onExit, o
     down = null;
     const dx = e.clientX - x;
     const dy = e.clientY - y;
-    if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(dy)) return dx < 0 ? next() : prev();
-    if (Math.abs(dy) > SWIPE_PX) return dy < 0 ? next() : prev();
+    if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(dy)) return advance(dx < 0 ? 1 : -1, 'swipe');
+    if (Math.abs(dy) > SWIPE_PX) return advance(dy < 0 ? 1 : -1, 'swipe');
     if (performance.now() - t > LONG_PRESS_MS) return;
     const rect = phone.getBoundingClientRect();
-    if (e.clientX - rect.left < rect.width / 2) prev();
-    else next();
+    advance(e.clientX - rect.left < rect.width / 2 ? -1 : 1, 'tap');
   }
 
   function onPointerCancel() {
@@ -182,10 +194,10 @@ export function createPlayer(phone, { story, wrap, sound, startAt = 0, onExit, o
     if (e.key === ' ' && e.target.closest?.('button')) return; // Space presses the button
     if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) {
       e.preventDefault();
-      if (!view?.keys?.next?.()) next();
+      advance(1, 'key');
     } else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) {
       e.preventDefault();
-      if (!view?.keys?.prev?.()) prev();
+      advance(-1, 'key');
     } else if (e.key === 'm') sound.toggleMute();
   }
 
@@ -233,7 +245,6 @@ export function createPlayer(phone, { story, wrap, sound, startAt = 0, onExit, o
   async function openShare() {
     const data = view?.shareData?.();
     if (!data) return toast('Nothing to share on this one.');
-    const site = `${location.host}${location.pathname}`.replace(/\/index\.html$/, '/');
     const canvas = drawShareImage(data, {
       leagueName: wrap.league.name,
       season: wrap.league.season,
@@ -256,6 +267,24 @@ export function createPlayer(phone, { story, wrap, sound, startAt = 0, onExit, o
       navigator.canShare ? 'Share image' : 'Download image',
     );
     openSheet('Share this story', [preview, h('div.actions', {}, go)]);
+  }
+
+  // The end screen's "Send it to your league": a link to this league's
+  // start screen, so each manager picks their own name.
+  async function invite() {
+    const url = new URL(location.href);
+    url.search = new URLSearchParams({ league: wrap.league.id }).toString();
+    const text = `Our ${wrap.league.season} season of ${wrap.league.name}, told as a story. Find your own:`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `Touchback · ${wrap.league.name}`, text, url: url.href });
+        return;
+      }
+      await navigator.clipboard.writeText(`${text} ${url.href}`);
+      toast('Link copied. Paste it in your league chat.');
+    } catch (err) {
+      if (err?.name !== 'AbortError') toast(url.href);
+    }
   }
 
   let toastTimer = 0;

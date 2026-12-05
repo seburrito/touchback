@@ -39,8 +39,11 @@ export const FORMATTERS = {
   },
   upper: (v) => String(v).toUpperCase(),
   lower: (v) => String(v).toLowerCase(),
-  headshot: (v) => playerHeadshotUrl(v),
+  headshot: (v) => (v ? playerHeadshotUrl(v) : ''),
   avatar: (v) => sleeperAvatarUrl(v, true),
+  // A team from the wrap ({ avatar, teamAvatarUrl }) → its picture, or ''
+  // (the screen then shows the initial).
+  teamAvatar: (t) => t?.teamAvatarUrl || sleeperAvatarUrl(t?.avatar, true) || '',
   or: (v, fallback = '') => (v == null || v === '' ? fallback : v),
 };
 
@@ -160,7 +163,7 @@ export function renderTemplate(template, scopes, missing = []) {
 }
 
 // Fields that hold a path or a condition, never text to render.
-const RESERVED = new Set(['type', 'if', 'each', 'reverse', 'variantBy', 'variants', 'items', 'item', 'limit', 'share', 'fullList', 'lists', 'gate', 'highlight', 'id']);
+const RESERVED = new Set(['type', 'if', 'each', 'reverse', 'variantBy', 'variants', 'items', 'item', 'limit', 'pin', 'share', 'fullList', 'lists', 'collage', 'gate', 'highlight', 'id']);
 // Arrays under these keys keep every entry that passes its "if"; any other
 // array of { text } entries is a list of alternatives: the first match wins.
 const MULTI = new Set(['lines', 'stats', 'facts']);
@@ -198,39 +201,67 @@ function withVariant(spec, scopes) {
 }
 
 function itemScopes(item, i, count, scopes) {
-  const vars = { $index: i, $number: i + 1, $first: i === 0, $last: i === count - 1, $count: count };
+  const vars = { $item: item, $index: i, $number: i + 1, $first: i === 0, $last: i === count - 1, $count: count };
   return [vars, item, ...scopes];
 }
 
 // "items" is a path to an array (each entry rendered with "item") or a
-// literal array of template objects (each may carry an "if").
+// literal array of template objects (each may carry an "if"). Every entry
+// gets "n", its place in the full list. With "pin", a highlighted entry
+// that the limit cut off still shows, last, with "pinned: true".
 function resolveItems(spec, scopes, missing, { limit } = {}) {
   if (spec.items == null) return null;
   if (typeof spec.items === 'string') {
-    let list = lookup(scopes, spec.items);
-    if (!Array.isArray(list)) {
+    const all = lookup(scopes, spec.items);
+    if (!Array.isArray(all)) {
       missing.push(spec.items);
       return [];
     }
-    if (limit) list = list.slice(0, limit);
-    return list.map((item, i) => {
-      const s = itemScopes(item, i, list.length, scopes);
-      const tpl = withVariant(spec.item ?? {}, s);
-      const out = resolveFields(tpl, s, missing);
+    const shown = limit ? all.slice(0, limit) : all;
+    const prepare = (item, i) => {
+      const s = itemScopes(item, i, shown.length, scopes);
+      return { s, tpl: withVariant(spec.item ?? {}, s) };
+    };
+    const render = (item, i, extra) => {
+      const { s, tpl } = prepare(item, i);
+      const out = { n: i + 1, ...resolveFields(tpl, s, missing), ...resolveExtras(tpl, s, missing), ...extra };
       if (tpl.highlight) out.highlight = evalCondition(tpl.highlight, s);
       return out;
-    });
+    };
+    const out = shown.map((item, i) => render(item, i));
+    if (spec.pin && shown.length < all.length && !out.some((x) => x.highlight)) {
+      const i = all.findIndex((item, j) => {
+        if (j < shown.length) return false;
+        const { s, tpl } = prepare(item, j);
+        return tpl.highlight && evalCondition(tpl.highlight, s);
+      });
+      if (i >= 0) out.push(render(all[i], i, { pinned: true }));
+    }
+    return out;
   }
   const kept = spec.items.filter((x) => evalCondition(x.if, scopes));
   return kept.map((x, i) => {
     const s = itemScopes({}, i, kept.length, scopes);
-    return { id: x.id, share: x.share === undefined ? undefined : evalCondition(x.share, s), ...resolveFields(withVariant(x, s), s, missing) };
+    const tpl = withVariant(x, s);
+    return { n: i + 1, id: x.id, share: x.share === undefined ? undefined : evalCondition(x.share, s), ...resolveFields(tpl, s, missing), ...resolveExtras(tpl, s, missing) };
   });
+}
+
+// List-shaped fields beside the text: "fullList" (the Full list sheet),
+// "collage" (pictures) and "lists" (several titled lists), each
+// { title?, items, item, limit? }.
+function resolveExtras(spec, scopes, missing) {
+  const out = {};
+  const one = (l) => ({ title: renderTemplate(l.title ?? '', scopes, missing), items: resolveItems(l, scopes, missing, { limit: l.limit }) });
+  if (spec.fullList) out.fullList = one(spec.fullList);
+  if (spec.collage) out.collage = one(spec.collage).items;
+  if (spec.lists) out.lists = spec.lists.filter((l) => evalCondition(l.if, scopes)).map(one);
+  return out;
 }
 
 // ---- Story → screens ---------------------------------------------------------
 
-const INTERACTIVE = new Set(['pack', 'carousel', 'compare', 'guess']);
+const INTERACTIVE = new Set(['crate', 'pack', 'carousel', 'compare', 'bracket', 'guess']);
 
 function screenKind(type) {
   if (type === 'teaser') return 'teaser';
@@ -291,8 +322,6 @@ export function buildStory(story, wrap) {
       const kind = screenKind(spec.type);
       const share = spec.share != null && kind !== 'teaser' ? evalCondition(spec.share, scopes) : false;
       const items = resolveItems(spec, scopes, here, { limit: spec.limit ?? (spec.type === 'list' ? 5 : null) });
-      const fullList = spec.fullList ? { title: renderTemplate(spec.fullList.title ?? '', scopes, here), items: resolveItems(spec.fullList, scopes, here) } : null;
-      const lists = spec.lists?.map((l) => ({ title: renderTemplate(l.title ?? '', scopes, here), items: resolveItems(l, scopes, here, { limit: l.limit }) }));
       screens.push({
         id: `${ch.id}.${indexInChapter + 1}`,
         chapterIndex,
@@ -304,8 +333,7 @@ export function buildStory(story, wrap) {
         share,
         ...resolveFields(spec, scopes, here),
         ...(items ? { items } : {}),
-        ...(fullList ? { fullList } : {}),
-        ...(lists ? { lists } : {}),
+        ...resolveExtras(spec, scopes, here),
       });
       for (const path of here) missing.push(`${ch.id}.${indexInChapter + 1}: {${path}}`);
     });

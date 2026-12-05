@@ -73,11 +73,11 @@ export function drawShareImage(data, { leagueName, season, site, username }) {
 
   if (hasList) {
     y += 20;
-    data.items.slice(0, 5).forEach((it, i) => {
+    data.items.slice(0, 6).forEach((it, i) => {
       ctx.font = `800 56px ${FONT}`;
       ctx.fillStyle = '#7a7a7a';
       ctx.textAlign = 'left';
-      ctx.fillText(String(it.number ?? i + 1), PAD, y);
+      ctx.fillText(String(it.n ?? i + 1), PAD, y);
       // Titles and meta start past the rank number.
       block(ctx, it.title, y, { size: 52, weight: 700, align: 'left', maxLines: 1, maxWidth: W - PAD * 2 - 330, x: PAD + 90 });
       ctx.font = `800 52px ${FONT}`;

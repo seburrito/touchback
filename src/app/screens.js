@@ -1,45 +1,143 @@
-// Placeholder screens: one plain renderer per screen type, showing each
-// screen's resolved text. The chapter designs replace these later; the
-// contract stays: render(screen, ctx) → { el, shareData?, onShow?, onHide? }.
+// Chapter screens: one renderer per screen type. Each borrows its structure
+// and interaction from a Spotify Wrapped screen (named on each renderer;
+// see img/spotify-wrapped-example). Colors, type and motion come with the
+// look-and-feel stage.
+//
+// Contract: render(screen, ctx) → { el, shareData?, step? }.
+// step(dir, source) runs before the story moves on (source: 'tap', 'swipe',
+// 'key' or 'button') and returns true when the screen used the input, e.g.
+// to reveal the next bracket round or move a carousel with the arrow keys.
 
 import { h, img } from './dom.js';
 
-const text = (tag, value) => (value == null || value === '' ? null : h(tag, {}, value));
+const has = (v) => v != null && v !== '' && !(Array.isArray(v) && !v.length);
+const text = (tag, v) => (has(v) ? h(tag, {}, v) : null);
+
+// Copy marks key numbers as **bold**. Rendered as text nodes, never HTML.
+function rich(tag, v) {
+  if (!has(v)) return null;
+  const parts = String(v).split(/\*\*(.+?)\*\*/g);
+  return h(tag, {}, parts.map((p, i) => (i % 2 ? h('strong', {}, p) : p)));
+}
+
+export const plain = (v) => (v == null ? v : String(v).replace(/\*\*(.+?)\*\*/g, '$1'));
 
 // Shrinks the big number as the text gets longer ("1,585" vs a team name).
-function bigClass(value) {
-  const n = String(value ?? '').length;
+function bigClass(v) {
+  const n = String(v ?? '').length;
   return n <= 6 ? 'big' : n <= 10 ? 'big big--m' : n <= 16 ? 'big big--s' : 'big big--xs';
 }
 
-const big = (value) => (value == null || value === '' ? null : h(`div.${bigClass(value).replace(/ /g, '.')}`, {}, value));
+const big = (v) => (has(v) ? h(`div.${bigClass(v).replace(/ /g, '.')}`, {}, v) : null);
 
-const lines = (list, cls = 'lines') =>
-  list?.length ? h(`ul.${cls}`, {}, list.filter(Boolean).map((l) => h('li', {}, l))) : null;
+const lines = (list, cls = 'lines') => {
+  const kept = (list ?? []).filter(has);
+  return kept.length ? h(`ul.${cls}`, {}, kept.map((l) => rich('li', l))) : null;
+};
+
+const initial = (name) => (String(name ?? '').match(/[\p{L}\p{N}]/u)?.[0] ?? '?').toUpperCase();
+
+// A round picture over the name's initial, so a missing or broken picture
+// still reads as someone.
+function face(src, name, cls = '') {
+  const pic = img(src);
+  pic?.addEventListener('error', () => pic.remove(), { once: true });
+  return h(`span.face${cls ? `.${cls}` : ''}`, { 'aria-hidden': 'true' }, h('span.face__initial', {}, initial(name)), pic);
+}
+
+// Small labelled facts in two columns, as on Spotify's Audio Twin screen.
+function grid(cells) {
+  const kept = (cells ?? []).filter((c) => c && has(c.value));
+  if (!kept.length) return null;
+  return h(
+    'dl.grid',
+    {},
+    kept.map((c) => h('div.grid__cell', {}, h('dt', {}, c.label ?? ''), rich('dd', c.value))),
+  );
+}
+
+// One bar split into parts: [{ label, fraction: "0.62", value: "62%" }].
+// (Not "text": an array of { text } entries is a list of alternatives;
+// not "share": that one decides whether a screen can be shared.)
+function bar(parts) {
+  const kept = (Array.isArray(parts) ? parts : []).filter((p) => p && Number(p.fraction) > 0);
+  if (!kept.length) return null;
+  return h(
+    'div.bar',
+    {},
+    h('div.bar__track', { 'aria-hidden': 'true' }, kept.map((p, i) => h(`i.bar__part.bar__part--${i}`, { style: { flexGrow: String(Number(p.fraction)) } }))),
+    h(
+      'ul.bar__legend',
+      {},
+      kept.map((p, i) => h('li', {}, h(`i.bar__key.bar__part--${i}`), h('span', {}, p.label), h('b', {}, p.value))),
+    ),
+  );
+}
+
+// Overlapping round pictures above a top list, #1 the biggest (rule 4).
+function collage(items) {
+  const kept = (items ?? []).filter((it) => it && 'image' in it).slice(0, 5);
+  if (!kept.length) return null;
+  return h(
+    'div.collage',
+    { 'aria-hidden': 'true', dataset: { count: String(kept.length) } },
+    kept.map((it, i) => face(it.image, it.title, `collage__${i + 1}`)),
+  );
+}
+
+// Numbered rows: number, title, meta, value. Your own row is highlighted;
+// a pinned row (you, below the cut) comes after a gap.
+function rows(items, { pictures = false, cls = '' } = {}) {
+  return h(
+    `ol.rows${cls}`,
+    {},
+    (items ?? []).map((it, i) =>
+      h(
+        'li.row',
+        { class: [it.highlight && 'row--you', it.pinned && 'row--pinned'].filter(Boolean).join(' ') },
+        h('span.row__n', {}, String(it.n ?? i + 1)),
+        pictures ? face(it.image, it.title, 'row__face') : null,
+        h('span.row__text', {}, h('span.row__title', {}, it.title ?? ''), text('span.row__meta', it.meta)),
+        text('span.row__value', it.value),
+      ),
+    ),
+  );
+}
 
 // The text a payoff screen puts on its share image.
+const gridLines = (cells) => (cells ?? []).filter((c) => c && has(c.value)).map((c) => `${c.label}: ${c.value}`);
 const shareOf = (s, extra = {}) => ({
-  kicker: s.kicker,
-  headline: s.headline ?? s.heading,
-  big: s.big,
-  label: s.label,
-  meta: s.meta,
-  body: [s.body, s.subline].filter(Boolean).join(' '),
-  lines: [...(s.stats ?? []), ...(s.lines ?? [])],
+  kicker: plain(s.kicker),
+  headline: plain(s.headline ?? s.heading),
+  big: plain(s.big),
+  label: plain(s.label),
+  meta: plain(s.meta),
+  body: plain([s.body, s.subline].filter(has).join(' ')),
+  lines: [...gridLines(s.grid), ...(Array.isArray(s.bar) ? s.bar : []).filter((p) => p && Number(p.fraction) > 0).map((p) => `${p.label}: ${p.value}`), ...(s.stats ?? []), ...(s.lines ?? [])]
+    .filter(has)
+    .map(plain),
   ...extra,
 });
 
+const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---- Teasers and single facts ---------------------------------------------------
+
+// Opening, Minutes teaser, …: one headline and a cheeky subline. Kickoff's
+// second teaser leads with a big number (Opening's "288,778,710 people").
 function teaser(s) {
   return {
     el: h(
       'section.screen.screen--teaser',
-      {},
-      h('div.stack', {}, text('h1.headline', s.headline), text('p.subline', s.subline)),
+      { class: has(s.big) ? 'screen--teaser-big' : '' },
+      h('div.stack', {}, big(s.big), rich('h1.headline', s.headline), rich('p.subline', s.subline)),
+      has(s.peek) ? h('div.pack.pack--peek', { 'aria-hidden': 'true' }, h('span.pack__title', {}, s.peek)) : null,
       s.hint ? h('p.hint.hint--pulse', {}, s.hint) : null,
     ),
   };
 }
 
+// Minutes, Sound Status: a kicker, one big number or word, its context.
 function stat(s) {
   return {
     el: h(
@@ -49,10 +147,12 @@ function stat(s) {
         'div.stack',
         {},
         text('p.kicker', s.kicker),
-        text('h1.headline', s.headline),
+        rich('h1.headline', s.headline),
         big(s.big),
         text('p.label', s.label),
-        text('p.body', s.body),
+        rich('p.body', s.body),
+        grid(s.grid),
+        bar(s.bar),
         lines(s.stats, 'stats'),
         lines(s.lines),
         text('p.note', s.note),
@@ -62,21 +162,23 @@ function stat(s) {
   };
 }
 
+// A stat about one player, with his round headshot.
 function player(s) {
   return {
     el: h(
-      `section.screen.screen--player.screen--${s.type}`,
+      'section.screen.screen--player',
       {},
       h(
         'div.stack',
         {},
         text('p.kicker', s.kicker),
-        img(s.image, 'headshot'),
-        text('h1.headline', s.headline),
+        face(s.image, s.headline, 'face--xl'),
+        rich('h1.headline', s.headline),
         text('p.meta', s.meta),
         big(s.big),
         text('p.label', s.label),
-        text('p.body', s.body),
+        rich('p.body', s.body),
+        grid(s.grid),
         lines(s.lines),
       ),
     ),
@@ -84,97 +186,238 @@ function player(s) {
   };
 }
 
-function listRow(item, i) {
-  return h(
-    'li.row',
-    { class: item.highlight ? 'row--you' : '' },
-    h('span.row__n', {}, item.number ?? i + 1),
-    item.image ? img(item.image, 'row__img') : null,
-    h('span.row__text', {}, h('span.row__title', {}, item.title), text('span.row__meta', item.meta)),
-    text('span.row__value', item.value),
-  );
+// Intro Track, Top podcast: a big square picture, then who and why.
+function feature(s) {
+  return {
+    el: h(
+      'section.screen.screen--feature',
+      {},
+      h('figure.art', { 'aria-hidden': 'true' }, h('span.art__initial', {}, initial(s.headline)), img(s.image, 'art__img')),
+      h(
+        'div.stack',
+        {},
+        text('p.kicker', s.kicker),
+        rich('h1.headline', s.headline),
+        text('p.meta', s.meta),
+        big(s.big),
+        text('p.label', s.label),
+        rich('p.body', s.body),
+        lines(s.lines),
+      ),
+    ),
+    shareData: () => shareOf(s),
+  };
 }
 
+// Top songs countdown: the player fills the top of the screen (his
+// highlight clip goes there in the media stage); rank and story below.
+function countdown(s) {
+  return {
+    el: h(
+      'section.screen.screen--countdown',
+      {},
+      h('div.bleed', { 'aria-hidden': 'true' }, img(s.image, 'bleed__img')),
+      h(
+        'div.stack',
+        {},
+        text('p.kicker', s.intro),
+        text('p.rank', s.kicker),
+        rich('h1.headline', s.headline),
+        text('p.meta', s.meta),
+        big(s.big),
+        text('p.label', s.label),
+        rich('p.body', s.body),
+      ),
+    ),
+    shareData: () => shareOf(s, { kicker: plain([s.intro, s.kicker].filter(has).join(' · ')) }),
+  };
+}
+
+// ---- Lists ------------------------------------------------------------------------------
+
+// Top songs list, Top albums, Top playlists: "Your top X", a collage of
+// pictures, then 1–5 (rule 4). The Full list button opens the rest.
 function list(s) {
+  const items = s.items ?? [];
   return {
     el: h(
       'section.screen.screen--list',
       {},
-      h('div.stack', {}, text('h1.heading', s.heading), text('p.subline', s.subline), h('ol.rows', {}, (s.items ?? []).map(listRow))),
+      h('div.stack', {}, rich('h1.heading', s.heading), rich('p.subline', s.subline), collage(s.collage ?? items), rows(items)),
     ),
-    shareData: () => shareOf(s, { items: s.items }),
+    shareData: () => shareOf(s, { items: items.map((it) => ({ n: it.n, title: it.title, meta: it.meta, value: it.value, highlight: it.highlight, pinned: it.pinned })) }),
   };
 }
 
-function bracket(s) {
+// ---- Interactive screens --------------------------------------------------------------
+
+// Albums: a crate of cards to dig through. Swipe the stack or tap it for
+// the next card; the arrow keys browse too.
+function crate(s) {
+  const items = s.items ?? [];
+  let at = 0;
+  const cards = items.map((it) =>
+    h(
+      'article.crate__card',
+      {},
+      text('p.kicker', it.kicker),
+      face(it.image, it.title, 'face--l'),
+      h('h2.crate__title', {}, it.title ?? ''),
+      text('p.meta', it.meta),
+      lines(it.lines),
+    ),
+  );
+  const count = h('p.crate__count', { 'aria-live': 'polite' });
+  const stackEl = h('div.crate', { dataset: { gesture: 'drag' }, role: 'group', 'aria-label': plain(s.hint) ?? 'Cards' }, cards);
+  const paint = () => {
+    cards.forEach((c, i) => {
+      const depth = (i - at + items.length) % items.length;
+      c.dataset.depth = String(Math.min(depth, 3));
+      c.setAttribute('aria-hidden', String(depth !== 0));
+    });
+    count.textContent = items.length ? `${at + 1} of ${items.length}` : '';
+  };
+  const go = (d) => {
+    if (!items.length) return;
+    at = (at + d + items.length) % items.length;
+    paint();
+  };
+  let x0 = null;
+  stackEl.addEventListener('pointerdown', (e) => (x0 = e.clientX));
+  stackEl.addEventListener('pointerup', (e) => {
+    if (x0 == null) return;
+    const dx = e.clientX - x0;
+    x0 = null;
+    go(Math.abs(dx) > 30 && dx > 0 ? -1 : 1);
+  });
+  stackEl.addEventListener('pointercancel', () => (x0 = null));
+  paint();
   return {
     el: h(
-      'section.screen.screen--bracket',
+      'section.screen.screen--crate',
       {},
-      h('div.stack', {}, text('p.kicker', s.kicker), text('p.meta', s.meta), big(s.big), text('p.label', s.label), text('p.body', s.body)),
+      text('p.crate__hint', s.hint),
+      stackEl,
+      count,
+      h('div.stack', {}, rich('h1.headline', s.headline), rich('p.subline', s.subline)),
     ),
-    shareData: () => shareOf(s),
+    step: (dir, source) => {
+      if (source !== 'key' || (dir > 0 ? at >= items.length - 1 : at <= 0)) return false;
+      go(dir);
+      return true;
+    },
   };
 }
 
-// A trading card that flips on tap.
+// Top artists pack: swipe up on the pack (or tap it) to tear it open; the
+// cards follow.
+function pack(s, ctx) {
+  let opened = false;
+  const el = h(
+    'button.pack',
+    { type: 'button', dataset: { gesture: 'drag' }, 'aria-label': `${plain(s.headline)}. Open the pack` },
+    h('span.pack__strip', { 'aria-hidden': 'true' }),
+    text('span.pack__side', s.side),
+    h('span.pack__title', {}, s.headline ?? ''),
+    text('span.pack__meta', s.meta),
+  );
+  const open = () => {
+    if (opened) return;
+    opened = true;
+    el.classList.add('pack--open');
+    setTimeout(() => ctx.next(), REDUCED ? 0 : 700);
+  };
+  el.addEventListener('pointerup', open);
+  el.addEventListener('click', (e) => e.detail === 0 && open()); // keyboard
+  return {
+    el: h('section.screen.screen--pack', {}, el, text('p.hint.hint--pulse', s.hint)),
+    step: (dir) => {
+      if (dir < 0) return false;
+      open();
+      return true;
+    },
+  };
+}
+
+// Top artists: one trading card per player, #5 → #1, with the cards still
+// in the pack waiting behind it. Tap to flip; #1 is the rare one.
 function card(s) {
   const front = h(
     'div.card__face.card__front',
     {},
-    text('p.card__rank', s.kicker),
-    img(s.image, 'headshot'),
-    text('h1.headline', s.headline),
-    text('p.meta', s.meta),
-    big(s.big),
-    text('p.label', s.label),
-    lines(s.stats, 'stats'),
+    face(s.image, s.headline, 'card__photo'),
+    h('h2.card__name', {}, s.headline ?? ''),
+    text('p.card__meta', s.meta),
+    grid(s.grid),
+    h('div.card__spine', { 'aria-hidden': 'true' }, text('span', s.spineTitle), text('span', s.spineLabel), text('b', s.spineNo)),
   );
-  const back = h('div.card__face.card__back', {}, text('p.card__rank', s.kicker), text('h2.headline', s.headline), lines(s.back?.lines));
-  const el = h('div.card', { dataset: { gesture: 'tap' }, role: 'button', tabindex: '0', 'aria-label': `Flip card ${s.kicker ?? ''}` }, front, back);
-  const flip = () => el.classList.toggle('card--flipped');
+  const back = h('div.card__face.card__back', {}, text('p.card__meta', s.kicker), h('h2.card__name', {}, s.headline ?? ''), lines(s.back?.lines));
+  const el = h(
+    'div.card',
+    { class: has(s.rare) ? 'card--rare' : '', dataset: { gesture: 'tap' }, role: 'button', tabindex: '0', 'aria-pressed': 'false', 'aria-label': `Flip the card for ${plain(s.headline)}` },
+    front,
+    back,
+  );
+  const flip = () => el.setAttribute('aria-pressed', String(el.classList.toggle('card--flipped')));
   el.addEventListener('click', flip);
   el.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') flip();
   });
+  // The cards still waiting in the pack: four behind #5, none behind #1.
+  const behind = Math.max(0, Math.min(4, (Number(s.rank) || 1) - 1));
   return {
-    el: h('section.screen.screen--card', {}, el, text('p.hint', s.hint)),
-    shareData: () => shareOf(s),
+    el: h(
+      'section.screen.screen--card',
+      { class: has(s.rare) ? 'screen--rare' : '' },
+      h('div.card-intro', {}, text('p.rank', s.kicker), rich('h1.heading', s.heading), rich('p.subline', s.subline)),
+      h('div.pile', {}, Array.from({ length: behind }, (_, i) => h(`i.pile__layer.pile__layer--${i + 1}`)), el),
+      text('p.hint', s.hint),
+    ),
+    shareData: () => shareOf(s, { headline: s.headline, lines: [...gridLines(s.grid), ...(s.back?.lines ?? [])].filter(has).map(plain) }),
   };
 }
 
-// Horizontal swipe through cards; shares the card in view.
-function carousel(s) {
+// Recap cards, league awards: cards side by side; swipe through them. The
+// Share button shares the card in view.
+function slide(it, ctx) {
+  return h(
+    'article.slide',
+    { class: has(it.you) ? 'slide--you' : '' },
+    text('p.kicker', it.kicker),
+    it.collage ? collage(it.collage) : null,
+    'face' in it ? face(it.face, it.title, 'face--l') : null,
+    has(it.image) ? face(it.image, it.title, 'face--l') : null,
+    text('h2.slide__title', it.title),
+    text('p.meta', it.meta),
+    rich('p.body', it.body),
+    grid(it.grid),
+    it.lists?.length
+      ? h(
+          'div.columns',
+          {},
+          it.lists.map((l) =>
+            h('div.column', {}, h('h3.column__title', {}, l.title), h('ol.mini', {}, l.items.map((x) => h('li', {}, h('span.mini__n', {}, String(x.n)), ' ', x.title))))),
+        )
+      : null,
+    lines(it.stats, 'stats'),
+    lines(it.lines),
+    has(it.you) ? h('p.slide__you', {}, it.you) : null,
+    has(it.brand) ? h('footer.slide__brand', {}, h('b', {}, 'TOUCHBACK'), h('span', {}, ctx.site)) : null,
+  );
+}
+
+function carousel(s, ctx) {
   const items = s.items ?? [];
   const dots = items.map(() => h('i'));
-  const track = h(
-    'div.carousel',
-    { dataset: { gesture: 'pan-x' } },
-    items.map((it) =>
-      h(
-        'article.slide',
-        {},
-        text('p.kicker', it.kicker),
-        img(it.image, 'headshot'),
-        text('h2.headline', it.title),
-        text('p.meta', it.meta),
-        text('p.body', it.body),
-        lines(it.stats, 'stats'),
-        lines(it.lines),
-      ),
-    ),
-  );
+  const track = h('div.carousel', { dataset: { gesture: 'pan-x' } }, items.map((it) => slide(it, ctx)));
   let current = 0;
   const slides = () => [...track.children];
   const setDot = () => dots.forEach((d, i) => d.classList.toggle('on', i === current));
   // The slide whose center is nearest the track's center is the current one.
   track.addEventListener('scroll', () => {
     const mid = track.scrollLeft + track.clientWidth / 2;
-    let best = 0;
-    slides().forEach((el, i) => {
-      const d = Math.abs(el.offsetLeft + el.offsetWidth / 2 - mid);
-      if (d < Math.abs(slides()[best].offsetLeft + slides()[best].offsetWidth / 2 - mid)) best = i;
-    });
+    const dist = (el) => Math.abs(el.offsetLeft + el.offsetWidth / 2 - mid);
+    const best = slides().reduce((b, el, i, all) => (dist(el) < dist(all[b]) ? i : b), 0);
     if (best !== current) {
       current = best;
       setDot();
@@ -182,54 +425,178 @@ function carousel(s) {
   });
   const goTo = (i) => {
     const el = slides()[i];
-    if (el) track.scrollTo({ left: el.offsetLeft - (track.clientWidth - el.offsetWidth) / 2, behavior: 'smooth' });
+    if (el) track.scrollTo({ left: el.offsetLeft - (track.clientWidth - el.offsetWidth) / 2, behavior: REDUCED ? 'auto' : 'smooth' });
   };
   setDot();
   return {
     el: h('section.screen.screen--carousel', {}, text('p.hint', s.hint), track, h('div.dots', { 'aria-hidden': 'true' }, dots)),
     shareData: () => {
       const it = items[current] ?? {};
-      return it.share === false ? null : { kicker: it.kicker, headline: it.title, meta: it.meta, body: it.body, lines: [...(it.stats ?? []), ...(it.lines ?? [])] };
+      if (it.share === false) return null;
+      return {
+        kicker: plain(it.kicker),
+        headline: plain(it.title),
+        meta: plain(it.meta),
+        body: plain(it.body),
+        lines: [
+          ...gridLines(it.grid),
+          ...(it.lists ?? []).map((l) => `${l.title}: ${l.items.map((x) => x.title).join(', ')}`),
+          ...(it.stats ?? []),
+          ...(it.lines ?? []),
+          it.you,
+        ]
+          .filter(has)
+          .map(plain),
+      };
     },
-    keys: {
-      // Arrow keys move the carousel before they move the story.
-      next: () => {
-        if (current >= items.length - 1) return false;
-        goTo(current + 1);
-        return true;
-      },
-      prev: () => {
-        if (current <= 0) return false;
-        goTo(current - 1);
-        return true;
-      },
+    // Arrow keys move the carousel before they move the story.
+    step: (dir, source) => {
+      if (source !== 'key' || (dir > 0 ? current >= items.length - 1 : current <= 0)) return false;
+      goTo(current + dir);
+      return true;
     },
   };
 }
 
+// Roster evolution: draft day and the final whistle, one page each. Swipe
+// between them or use the tabs.
 function compare(s) {
+  const lists = s.lists ?? [];
+  let at = 0;
+  const pages = lists.map((l) => h('div.page', { role: 'tabpanel', 'aria-label': l.title }, rows(l.items, { pictures: true, cls: '.rows--compact' })));
+  const track = h('div.pages', { dataset: { gesture: 'pan-xy' } }, pages);
+  const tabs = lists.map((l, i) => h('button.tab', { type: 'button', role: 'tab', dataset: { gesture: 'tap' }, onclick: () => go(i) }, l.title));
+  const paint = () => tabs.forEach((t, i) => t.setAttribute('aria-selected', String(i === at)));
+  const go = (i) => {
+    at = i;
+    track.scrollTo({ left: i * track.clientWidth, behavior: REDUCED ? 'auto' : 'smooth' });
+    paint();
+  };
+  track.addEventListener('scroll', () => {
+    const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+    if (i !== at && pages[i]) {
+      at = i;
+      paint();
+    }
+  });
+  paint();
+  return {
+    el: h('section.screen.screen--compare', {}, text('p.hint', s.hint), h('div.tabs', { role: 'tablist' }, tabs), track, text('p.note', s.note)),
+    step: (dir, source) => {
+      if (source !== 'key' || (dir > 0 ? at >= lists.length - 1 : at <= 0)) return false;
+      go(at + dir);
+      return true;
+    },
+  };
+}
+
+// Final standing: your bracket path, one round per tap. Rounds still to
+// come show as empty slots.
+function bracket(s) {
+  const games = s.items ?? [];
+  let shown = 0;
+  const roundEls = games.map((g) =>
+    h(
+      'li.match',
+      { class: g.result ? `match--${String(g.result).toLowerCase()}` : '' },
+      h('span.match__name', {}, g.title ?? ''),
+      text('span.match__meta', g.meta),
+      h('span.match__score', {}, text('b', g.value), text('span.match__result', g.label)),
+      rich('span.match__note', g.body),
+    ),
+  );
+  const hint = text('p.hint', s.hint);
+  const section = h(
+    'section.screen.screen--bracket',
+    {},
+    h('div.stack', {}, text('p.kicker', s.kicker), rich('h1.heading', s.heading), h('ol.ladder', {}, roundEls), rich('p.body.bracket__outcome', s.body)),
+    hint,
+  );
+  const reveal = () => {
+    shown++;
+    roundEls.forEach((r, i) => r.classList.toggle('match--shown', i < shown));
+    const done = shown >= games.length;
+    section.classList.toggle('is-complete', done);
+    if (hint) hint.hidden = done;
+  };
+  reveal();
+  return {
+    el: section,
+    step: (dir) => {
+      if (dir < 0 || shown >= games.length) return false;
+      reveal();
+      return true;
+    },
+  };
+}
+
+// Audio Twin: a face in a ring, who they are, four small facts.
+function profile(s) {
   return {
     el: h(
-      'section.screen.screen--compare',
+      'section.screen.screen--profile',
       {},
-      text('p.hint', s.hint),
       h(
-        'div.columns',
-        { dataset: { gesture: 'pan-y' } },
-        (s.lists ?? []).map((l) => h('div.column', {}, h('h2.heading', {}, l.title), h('ol.rows.rows--compact', {}, l.items.map(listRow)))),
+        'div.stack',
+        {},
+        face(s.face, s.headline, 'face--ring'),
+        text('p.kicker', s.kicker),
+        rich('h1.headline', s.headline),
+        text('p.meta', s.meta),
+        grid(s.grid),
+        rich('p.body', s.body),
+        lines(s.lines),
       ),
     ),
+    shareData: () => shareOf(s),
   };
 }
 
-function pack(s, ctx) {
-  const el = h(
-    'button.pack',
-    { type: 'button', dataset: { gesture: 'tap' }, onclick: () => ctx.next() },
-    text('span.pack__title', s.headline),
-    text('span.pack__meta', s.meta),
+// Audio Twin "How you're connected": two sides joined by a line. Used for
+// head-to-head games and for the start/sit call that hurt most.
+function side(p) {
+  return h(
+    'div.side',
+    {},
+    face(p.face || p.image, p.title, 'face--m'),
+    h('span.side__title', {}, p.title ?? ''),
+    text('span.side__value', p.value),
+    text('span.side__label', p.label),
   );
-  return { el: h('section.screen.screen--pack', {}, el, text('p.hint', s.hint)) };
+}
+
+function versus(s) {
+  const pairs = (s.pairs ?? []).filter((p) => p?.left && p?.right);
+  return {
+    el: h(
+      'section.screen.screen--versus',
+      {},
+      h(
+        'div.stack',
+        {},
+        text('p.kicker', s.kicker),
+        rich('h1.heading', s.heading),
+        pairs.map((p) =>
+          h(
+            'div.pair',
+            { class: has(p.winner) ? `pair--${p.winner}` : '' },
+            text('p.pair__caption', p.caption),
+            h('div.pair__sides', {}, side(p.left), h('span.pair__link', { 'aria-hidden': 'true' }), side(p.right)),
+            rich('p.pair__note', p.note),
+          ),
+        ),
+        rich('p.body', s.body),
+        lines(s.lines),
+      ),
+    ),
+    shareData: () =>
+      shareOf(s, {
+        lines: [
+          ...pairs.map((p) => `${plain(p.caption) ?? ''}: ${p.left.title} ${p.left.value ?? ''} – ${p.right.value ?? ''} ${p.right.title}`.trim()),
+          ...(s.lines ?? []).map(plain),
+        ],
+      }),
+  };
 }
 
 function guess(s) {
@@ -241,6 +608,7 @@ function guess(s) {
   return { el: h('section.screen.screen--guess', {}, h('div.stack', {}, text('h1.headline', s.headline), out, input, lock, answer), text('p.hint', s.hint)) };
 }
 
+// Exit ("Play Wrapped Party"): send it to the league, or go again.
 function end(s, ctx) {
   return {
     el: h(
@@ -249,12 +617,13 @@ function end(s, ctx) {
       h(
         'div.stack',
         {},
-        text('h1.headline', s.headline),
-        text('p.subline', s.subline),
+        rich('h1.headline', s.headline),
+        rich('p.subline', s.subline),
         h(
           'div.actions',
           {},
-          h('button.pill', { type: 'button', dataset: { gesture: 'tap' }, onclick: () => ctx.restart() }, 'Watch again'),
+          h('button.pill', { type: 'button', dataset: { gesture: 'tap' }, onclick: () => ctx.invite() }, 'Send it to your league'),
+          h('button.pill.pill--ghost', { type: 'button', dataset: { gesture: 'tap' }, onclick: () => ctx.restart() }, 'Watch again'),
           h('button.pill.pill--ghost', { type: 'button', dataset: { gesture: 'tap' }, onclick: () => ctx.exit() }, 'Pick another league'),
         ),
       ),
@@ -262,7 +631,7 @@ function end(s, ctx) {
   };
 }
 
-const RENDERERS = { teaser, stat, player, countdown: player, list, bracket, card, carousel, compare, pack, guess, end };
+const RENDERERS = { teaser, stat, player, feature, countdown, list, crate, pack, card, carousel, compare, bracket, profile, versus, guess, end };
 
 // The screen types story.json may use (checked by the tests).
 export const SCREEN_TYPES = Object.keys(RENDERERS);

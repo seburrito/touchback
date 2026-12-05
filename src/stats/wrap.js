@@ -23,7 +23,20 @@ export function computeWrap(season, rid) {
   if (!a) throw new Error(`No roster ${rid} in this league`);
   const { league, teams, nfl } = season;
   const team = teams.get(rid);
-  const teamRef = (id) => (id == null ? null : { rosterId: id, teamName: teams.get(id).teamName, username: teams.get(id).username });
+  // How a team shows up anywhere in the story: names, pictures, final place.
+  const teamRef = (id) => {
+    if (id == null) return null;
+    const t = teams.get(id);
+    return {
+      rosterId: id,
+      teamName: t.teamName,
+      username: t.username,
+      avatar: t.avatar,
+      teamAvatarUrl: t.teamAvatarUrl,
+      place: season.places.get(id) ?? null,
+      record: t.record,
+    };
+  };
   const A = (id) => L.analyses.get(id);
 
   // ---- 1 Kickoff ----------------------------------------------------------------------
@@ -293,6 +306,8 @@ export function computeWrap(season, rid) {
       ...c,
       positionRank: positionRankInLeague(L, c.pts, c.position),
     })),
+    // Everyone who started for you, by points in your lineup.
+    full: a.starters.map((p) => ({ pid: p.pid, name: p.name, position: p.position, pts: p.startedPts, starts: p.starts })),
   };
 
   // ---- 22 Recap -------------------------------------------------------------------------------------------
@@ -312,7 +327,15 @@ export function computeWrap(season, rid) {
       bestPickup,
       narrowestWin: rivals.narrowestWin,
     },
-    identity: { job: managerJob.title, mvp: top[0]?.name ?? null, place },
+    identity: {
+      job: managerJob.title,
+      mvp: top[0]?.name ?? null,
+      place,
+      nemesis: rivals.nemesis?.opponent ?? null,
+      allPlay: a.allPlay,
+    },
+    topPlayers: top.slice(0, 5),
+    topGames: performances.slice(0, 5),
   };
 
   // ---- 23 League awards ---------------------------------------------------------------------------------
@@ -343,7 +366,7 @@ export function computeWrap(season, rid) {
       avatar: league.avatar,
       numTeams: league.numTeams,
     },
-    me: { ...teamRef(rid), userId: team.userId, avatar: team.avatar },
+    me: { ...teamRef(rid), userId: team.userId },
     chapters: {
       kickoff,
       draftDay,

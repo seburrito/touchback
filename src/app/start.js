@@ -1,11 +1,13 @@
 // Start screen: enter a Sleeper username, pick one of your finished
 // seasons. Running seasons show as locked. PLAN.md, "Screen frame".
+// A link shared from the end screen carries the league (?league=…): once
+// you're found in it, the story starts.
 
 import { sleeperAvatarUrl } from '../data/sleeper.js';
 import { append, h, img } from './dom.js';
 import { availableSeasons, sleeper } from './load.js';
 
-export function showStart(phone, { username = '', onPick }) {
+export function showStart(phone, { username = '', leagueId = null, onPick }) {
   const input = h('input.field', {
     type: 'text',
     name: 'username',
@@ -25,7 +27,7 @@ export function showStart(phone, { username = '', onPick }) {
     h(
       'section.start',
       {},
-      h('div.start__head', {}, h('h1.start__title', {}, 'Touchback'), h('p.subline', {}, 'Your fantasy season, wrapped.')),
+      h('div.start__head', {}, h('h1.start__title', {}, 'Touchback'), h('p.subline', {}, leagueId ? 'Someone in your league sent you this. Enter your Sleeper username to see your season.' : 'Your fantasy season, wrapped.')),
       form,
       results,
     ),
@@ -52,6 +54,8 @@ export function showStart(phone, { username = '', onPick }) {
       }
       const [leagues, ready] = await Promise.all([sleeper.getUserSeasons(user.user_id), availableSeasons()]);
       if (mine !== run) return;
+      const invited = leagueId && leagues.find((l) => l.leagueId === leagueId && l.wrappable && ready.has(l.season));
+      if (invited) return onPick({ username: user.username, leagueId });
       results.replaceChildren();
       append(results, renderLeagues(user, leagues, ready));
     } catch (err) {

@@ -39,6 +39,12 @@ test('formatters', () => {
   assert.equal(f.or(null, 'FA'), 'FA');
   assert.equal(f.or('KC', 'FA'), 'KC');
   assert.equal(f.record({ wins: 5, losses: 9, ties: 0 }), '5–9');
+  assert.equal(f.headshot('4046'), 'https://sleepercdn.com/content/nfl/players/4046.jpg');
+  assert.equal(f.headshot('KC'), 'https://sleepercdn.com/images/team_logos/nfl/kc.png');
+  assert.equal(f.headshot(''), '', 'an empty lineup slot has no picture');
+  assert.equal(f.teamAvatar({ teamAvatarUrl: 'https://x/team.jpg', avatar: 'abc' }), 'https://x/team.jpg');
+  assert.equal(f.teamAvatar({ teamAvatarUrl: null, avatar: 'abc' }), 'https://sleepercdn.com/avatars/thumbs/abc');
+  assert.equal(f.teamAvatar({ avatar: null }), '', 'no picture: the screen shows the initial');
 });
 
 test('conditions', () => {
@@ -88,6 +94,9 @@ const wrap = {
       rows: Array.from({ length: 8 }, (_, i) => ({ place: i + 1, team: `Team ${i + 1}`, me: i === 2 })),
     },
     empty: { count: 0 },
+    bottom: {
+      rows: Array.from({ length: 8 }, (_, i) => ({ place: i + 1, team: `Team ${i + 1}`, me: i === 6 })),
+    },
   },
 };
 
@@ -160,6 +169,31 @@ const story = {
     { id: 'skipped', n: 6, data: 'empty', if: 'count > 0', screens: [{ type: 'stat', headline: 'never' }] },
     { id: 'disabled', n: 7, enabled: false, screens: [{ type: 'stat', headline: 'never' }] },
     { id: 'noData', n: 8, data: 'missingChapter', screens: [{ type: 'stat', headline: 'never' }] },
+    {
+      id: 'bottom',
+      n: 10,
+      data: 'bottom',
+      screens: [
+        { type: 'list', limit: 3, pin: true, items: 'rows', item: { title: '{team}', image: '{$item.team|lower}', highlight: 'me' } },
+        { type: 'list', limit: 3, items: 'rows', item: { title: '{team}', highlight: 'me' } },
+        {
+          type: 'carousel',
+          items: [
+            {
+              title: 'Recap',
+              collage: { items: 'rows', limit: 2, item: { title: '{team}', image: '{place}.jpg' } },
+              lists: [
+                { title: 'Top', items: 'rows', limit: 2, item: { title: '{team}' } },
+                { if: 'rows.length > 100', title: 'Never', items: 'rows', item: { title: '{team}' } },
+              ],
+              grid: [{ label: 'Teams', value: '{rows.length}' }, { if: 'rows.length > 100', label: 'Never', value: 'x' }],
+            },
+          ],
+        },
+        { type: 'crate', items: 'rows', item: { title: '{team}' } },
+        { type: 'bracket', items: 'rows', item: { title: '{team}' } },
+      ],
+    },
     { id: 'end', n: 9, screens: [{ type: 'pack', headline: 'Open' }, { type: 'end', headline: 'That was {league.season}' }] },
   ],
 };
@@ -168,7 +202,7 @@ const built = buildStory(story, wrap);
 const byId = Object.fromEntries(built.screens.map((s) => [s.id, s]));
 
 test('chapters: enabled ones play, a failed "if" uses the fallback or skips', () => {
-  assert.deepEqual(built.chapters.map((c) => c.id), ['kickoff', 'points', 'games', 'standings', 'empty', 'end']);
+  assert.deepEqual(built.chapters.map((c) => c.id), ['kickoff', 'points', 'games', 'standings', 'empty', 'bottom', 'end']);
   assert.deepEqual(built.missing, []);
   const empty = built.chapters.find((c) => c.id === 'empty');
   assert.equal(empty.fallback, true);
@@ -227,6 +261,25 @@ test('items: literal items with "if", list paths with limit, highlight and full 
   assert.equal(list.fullList.title, 'All 8 teams');
   assert.equal(list.fullList.items.length, 8);
   assert.equal(byId['end.2'].headline, 'That was 2025');
+});
+
+test('items: "n" numbers every entry, "pin" keeps you in a cut list, $item is the entry itself', () => {
+  const pinned = byId['bottom.1'];
+  assert.deepEqual(pinned.items.map((x) => x.n), [1, 2, 3, 7]);
+  assert.deepEqual(pinned.items.map((x) => Boolean(x.pinned)), [false, false, false, true]);
+  assert.equal(pinned.items[3].highlight, true);
+  assert.equal(pinned.items[0].image, 'team 1');
+  assert.equal(byId['bottom.2'].items.length, 3, 'without "pin" the cut is the cut');
+});
+
+test('literal items: collage, lists and grid cells with "if"', () => {
+  const [card] = byId['bottom.3'].items;
+  assert.deepEqual(card.collage.map((x) => x.image), ['1.jpg', '2.jpg']);
+  assert.deepEqual(card.lists.map((l) => [l.title, l.items.map((x) => x.title)]), [['Top', ['Team 1', 'Team 2']]]);
+  assert.deepEqual(card.grid, [{ label: 'Teams', value: '8' }]);
+  assert.equal(byId['bottom.4'].kind, 'interactive', 'the crate');
+  assert.equal(byId['bottom.5'].kind, 'interactive', 'the bracket');
+  assert.equal(byId['bottom.5'].items.length, 8, 'only lists are cut to 5 by default');
 });
 
 test('missing values are reported with the screen they belong to', () => {
