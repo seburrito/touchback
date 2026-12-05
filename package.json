@@ -1,0 +1,15 @@
+{
+  "name": "touchback",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Your Sleeper fantasy football season as a tap-through story.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build:nfl": "node scripts/build-nfl-data.mjs",
+    "stats": "node scripts/print-stats.mjs",
+    "test": "node --test"
+  }
+}
