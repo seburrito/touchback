@@ -1,0 +1,421 @@
+/* Look E: Game program. The printed program they sell at the gate: cream
+   paper with a fold, two inks (black and the chapter's color) slightly off
+   register, halftone dots, slab-serif headlines, sports-page gothic,
+   standings like a newspaper table, player cards like ticket stubs. */
+
+@font-face {
+  font-family: 'Alfa Slab One';
+  src: url('../../../assets/fonts/alfa-slab-one-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Libre Franklin';
+  src: url('../../../assets/fonts/libre-franklin-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Libre Franklin';
+  src: url('../../../assets/fonts/libre-franklin-latin-600-normal.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Libre Franklin';
+  src: url('../../../assets/fonts/libre-franklin-latin-800-normal.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+
+:root {
+  --backdrop: #1b1915;
+  --paper: #efe6d2;
+  --bg: var(--paper);
+  --ink: #1d1b26;
+  --surface: #f6efdf;
+  --surface-2: #e3d8c0;
+  --pill: var(--ink);
+  --on-pill: var(--paper);
+  --font-body: 'Libre Franklin', system-ui, sans-serif;
+  --font-display: 'Alfa Slab One', 'Rockwell', serif;
+}
+
+/* The second ink, per chapter. --second: the off-register shadow. */
+.phone[data-accent='blue'] {
+  --accent: #2350c0;
+}
+.phone[data-accent='red'] {
+  --accent: #cf352b;
+}
+.phone[data-accent='green'] {
+  --accent: #17804a;
+}
+.phone[data-accent='gold'] {
+  --accent: #b97f00;
+}
+.phone[data-accent='chalk'] {
+  --accent: #1d1b26;
+  --second: #8a93a6;
+}
+
+.phone[data-accent] {
+  color: var(--ink);
+}
+
+/* ---- Atmosphere ------------------------------------------------------- */
+
+/* Paper: fibers, a fold across the middle, edges a little aged. */
+.atmos {
+  overflow: hidden;
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='3' seed='9' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.35 0 0 0 0 0.25 0 0 0 0.45 -0.13'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>") 0 0 / 300px 300px,
+    linear-gradient(to bottom, transparent calc(47% - 1cqw), rgba(60, 45, 20, 0.07) calc(47% - 0.15cqw), rgba(255, 255, 255, 0.45) 47%, transparent calc(47% + 1cqw)),
+    radial-gradient(ellipse 110% 80% at 50% 50%, transparent 60%, rgba(120, 90, 40, 0.18)),
+    var(--paper);
+}
+
+/* Halftone in the chapter's ink: big at the top right, smaller at the
+   bottom left. */
+.atmos::before,
+.atmos::after {
+  content: '';
+  position: absolute;
+  background: var(--accent);
+  -webkit-mask: url('../../../assets/art/halftone.svg') center / 100% 100% no-repeat;
+  mask: url('../../../assets/art/halftone.svg') center / 100% 100% no-repeat;
+  mix-blend-mode: multiply;
+}
+
+.atmos::before {
+  top: -4cqw;
+  right: -4cqw;
+  width: 78cqw;
+  height: 78cqw;
+  transform: rotate(180deg);
+  opacity: 0.9;
+  /* Fade out behind the top bar (the box is turned, so "to top" runs
+     down the screen). */
+  -webkit-mask:
+    url('../../../assets/art/halftone.svg') center / 100% 100% no-repeat,
+    linear-gradient(to top, transparent 19cqw, #000 32cqw);
+  -webkit-mask-composite: source-in;
+  mask:
+    url('../../../assets/art/halftone.svg') center / 100% 100% no-repeat,
+    linear-gradient(to top, transparent 19cqw, #000 32cqw);
+  mask-composite: intersect;
+}
+
+.atmos::after {
+  bottom: 18cqw;
+  left: -6cqw;
+  width: 46cqw;
+  height: 46cqw;
+  opacity: 0.55;
+}
+
+.phone[data-kind='teaser'] .atmos::before {
+  -webkit-mask: url('../../../assets/art/halftone.svg') center / 100% 100% no-repeat;
+  mask: url('../../../assets/art/halftone.svg') center / 100% 100% no-repeat;
+  width: 120cqw;
+  height: 120cqw;
+  opacity: 1;
+}
+
+.phone[data-kind='teaser'] .atmos::after {
+  width: 62cqw;
+  height: 62cqw;
+  bottom: 22cqw;
+  opacity: 0.9;
+}
+
+/* ---- Type ------------------------------------------------------------- */
+
+.headline,
+.heading,
+.big,
+.rank,
+.crate__title,
+.pack__title,
+.card__name,
+.slide__title,
+.side__value,
+.start__title {
+  font-weight: 400;
+}
+
+.headline {
+  font-size: 10cqw;
+  line-height: 1.02;
+  letter-spacing: 0;
+}
+
+h2.headline {
+  font-size: 7.6cqw;
+}
+
+.heading {
+  font-size: 8.4cqw;
+  line-height: 1.04;
+}
+
+.big,
+.rank {
+  letter-spacing: -0.01em;
+  text-shadow: 0.045em 0.035em 0 var(--second, var(--ink));
+}
+
+.big {
+  font-size: 27cqw;
+  line-height: 1;
+}
+
+.big--m {
+  font-size: 16cqw;
+}
+
+.big--s {
+  font-size: 11cqw;
+}
+
+.big--xs {
+  font-size: 8cqw;
+}
+
+.rank {
+  font-size: 18cqw;
+  line-height: 1;
+}
+
+/* Kickers are section heads between two rules. */
+.kicker {
+  display: inline-block;
+  align-self: center;
+  padding: 1cqw 0 0.8cqw;
+  border-top: 0.7cqw solid var(--ink);
+  border-bottom: 0.25cqw solid var(--ink);
+  font-weight: 800;
+  font-size: 3.5cqw;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink);
+  opacity: 1;
+}
+
+.screen--countdown .kicker {
+  align-self: flex-start;
+}
+
+.label {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 6.4cqw;
+}
+
+.subline,
+.body {
+  color: var(--ink);
+  opacity: 1;
+}
+
+/* Highlighted words get a stroke of the second ink under them. */
+.body strong,
+.subline strong {
+  color: var(--ink);
+  font-weight: 800;
+  background: linear-gradient(transparent 58%, color-mix(in srgb, var(--accent) 38%, transparent) 58% 92%, transparent 92%);
+}
+
+/* ---- Countdown: a two-color photo ------------------------------------- */
+
+.bleed {
+  inset: 0 0 40% 0;
+  background: color-mix(in srgb, var(--accent) 42%, var(--paper));
+}
+
+.bleed img {
+  filter: grayscale(1) contrast(1.2) brightness(1.05);
+  mix-blend-mode: multiply;
+}
+
+.bleed::after {
+  background:
+    radial-gradient(circle, transparent 0 0.22cqw, color-mix(in srgb, var(--paper) 30%, transparent) 0.34cqw) 0 0 / 1cqw 1cqw,
+    linear-gradient(to bottom, color-mix(in srgb, var(--paper) 50%, transparent), transparent 22%);
+}
+
+.screen--countdown .headline {
+  font-size: 11cqw;
+}
+
+.screen--countdown .big {
+  font-size: 21cqw;
+}
+
+/* ---- Lists, grids, faces: the agate page ------------------------------ */
+
+.rows {
+  border-top: 0.8cqw solid var(--ink);
+}
+
+.row {
+  border-bottom: 0.25cqw solid color-mix(in srgb, var(--ink) 35%, transparent);
+}
+
+.row__n,
+.row__value {
+  font-family: var(--font-display);
+  font-size: 5.4cqw;
+  font-weight: 400;
+  opacity: 1;
+}
+
+.row__value {
+  color: var(--ink);
+}
+
+.row__title {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.row__meta {
+  opacity: 0.7;
+}
+
+.row--you {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  box-shadow: inset 1.2cqw 0 0 var(--accent);
+  border-radius: 0;
+}
+
+.grid dt {
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--ink);
+  opacity: 0.75;
+}
+
+.grid dd {
+  font-family: var(--font-display);
+  font-size: 6.6cqw;
+  font-weight: 400;
+}
+
+.grid__cell {
+  border-top: 0.7cqw solid var(--ink);
+}
+
+.face {
+  background: color-mix(in srgb, var(--accent) 35%, var(--paper));
+}
+
+.collage .face {
+  box-shadow: 0 0 0 0.9cqw var(--paper), 0 0 0 1.4cqw var(--ink);
+}
+
+.face--ring {
+  box-shadow: 0 0 0 1.6cqw var(--paper), 0 0 0 2.3cqw var(--ink), 1.8cqw 1.8cqw 0 2.3cqw var(--accent);
+}
+
+/* ---- Player cards: ticket stubs --------------------------------------- */
+
+.card__face {
+  background: var(--surface);
+  border-radius: 1.2cqw;
+  box-shadow: inset 0 0 0 0.5cqw var(--ink), inset 0 0 0 1.6cqw var(--surface), inset 0 0 0 1.9cqw var(--accent), 0 1cqw 2.4cqw rgba(60, 40, 10, 0.25);
+}
+
+.card__photo img {
+  filter: grayscale(1) contrast(1.15);
+  mix-blend-mode: multiply;
+}
+
+.card__name {
+  font-size: 7cqw;
+  line-height: 1.02;
+  color: var(--ink);
+}
+
+.card__meta {
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+/* The stub, torn along the perforation. */
+.card__spine {
+  font-weight: 800;
+  font-size: 2.6cqw;
+  letter-spacing: 0.14em;
+  right: 1.9cqw;
+  top: 1.9cqw;
+  bottom: 1.9cqw;
+  border-left: 0.5cqw dotted var(--ink);
+  color: var(--accent);
+  opacity: 1;
+}
+
+.card__spine b {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 4.4cqw;
+}
+
+.pile__layer {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 0.5cqw var(--ink);
+}
+
+/* #1: a starburst in the corner, like a sale price. */
+.card--rare .card__front::after {
+  content: '#1';
+  position: absolute;
+  top: -4cqw;
+  left: -4cqw;
+  width: 17cqw;
+  height: 17cqw;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: var(--paper);
+  clip-path: polygon(50% 0, 61% 16%, 79% 9%, 79% 28%, 98% 32%, 86% 48%, 98% 65%, 79% 69%, 79% 89%, 61% 82%, 50% 100%, 39% 82%, 21% 89%, 21% 69%, 2% 65%, 14% 48%, 2% 32%, 21% 28%, 21% 9%, 39% 16%);
+  transform: rotate(-10deg);
+  font-family: var(--font-display);
+  font-size: 5cqw;
+}
+
+.pack {
+  background: linear-gradient(to bottom, transparent 60%, var(--accent) 60% 72%, transparent 72%), var(--surface);
+  box-shadow: inset 0 0 0 0.6cqw var(--ink);
+  color: var(--ink);
+}
+
+.pack__title {
+  font-size: 13cqw;
+}
+
+/* ---- Frame ------------------------------------------------------------ */
+
+.round:not(.fulllist),
+.nowplaying {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 0.4cqw var(--ink);
+}
+
+.pill {
+  border-radius: 1cqw;
+  font-weight: 800;
+  font-size: 3.8cqw;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.hint {
+  color: var(--ink);
+}
