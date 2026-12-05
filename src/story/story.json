@@ -10,7 +10,7 @@
   ],
   "chapters": [
     {
-      "id": "kickoff", "n": 1, "act": 1, "title": "Kickoff", "priority": "core", "data": "kickoff",
+      "id": "kickoff", "n": 1, "act": 1, "title": "Kickoff", "accent": "blue", "priority": "core", "data": "kickoff",
       "track": { "title": "Heavy Action", "artist": "Johnny Pearson" },
       "screens": [
         { "type": "teaser", "gate": "tap", "headline": "Get ready, {me.username}", "subline": "Your {league.season} season in {league.name}, wrapped.", "hint": "Tap to start" },
@@ -21,7 +21,7 @@
       ]
     },
     {
-      "id": "draftDay", "n": 2, "act": 1, "title": "Draft day", "priority": "core", "data": "draftDay",
+      "id": "draftDay", "n": 2, "act": 1, "title": "Draft day", "accent": "red", "priority": "core", "data": "draftDay",
       "track": { "title": "Lose Yourself", "artist": "Eminem" },
       "if": "available",
       "screens": [
@@ -41,7 +41,7 @@
       ]
     },
     {
-      "id": "pointsScored", "n": 3, "act": 1, "title": "Points scored", "priority": "core", "data": "pointsScored",
+      "id": "pointsScored", "n": 3, "act": 1, "title": "Points scored", "accent": "green", "priority": "core", "data": "pointsScored",
       "track": { "title": "Kernkraft 400", "artist": "Zombie Nation" },
       "screens": [
         {
@@ -58,7 +58,7 @@
       ]
     },
     {
-      "id": "rosterAge", "n": 4, "act": 2, "title": "Roster age", "priority": "nice", "enabled": false, "data": "rosterAge",
+      "id": "rosterAge", "n": 4, "act": 2, "title": "Roster age", "accent": "chalk", "priority": "nice", "enabled": false, "data": "rosterAge",
       "track": { "title": "Forever Young", "artist": "Alphaville" },
       "if": "value",
       "screens": [
@@ -72,7 +72,7 @@
       ]
     },
     {
-      "id": "pointsByPosition", "n": 5, "act": 2, "title": "Points by position", "priority": "nice", "enabled": false, "data": "pointsByPosition",
+      "id": "pointsByPosition", "n": 5, "act": 2, "title": "Points by position", "accent": "red", "priority": "nice", "enabled": false, "data": "pointsByPosition",
       "track": { "title": "Jump Around", "artist": "House of Pain" },
       "screens": [
         { "type": "teaser", "headline": "{playersWhoScored} players scored for you.", "subline": "Here's where the points came from." },
@@ -84,7 +84,7 @@
       ]
     },
     {
-      "id": "managerJob", "n": 6, "act": 2, "title": "Manager job", "priority": "core", "data": "managerJob",
+      "id": "managerJob", "n": 6, "act": 2, "title": "Manager job", "accent": "blue", "priority": "core", "data": "managerJob",
       "track": { "title": "9 to 5", "artist": "Dolly Parton" },
       "screens": [
         { "type": "teaser", "headline": "Every manager has a day job.", "subline": "What's yours?" },
@@ -110,7 +110,7 @@
       ]
     },
     {
-      "id": "bigGames", "n": 7, "act": 3, "title": "Big games", "priority": "core", "data": "bigGames",
+      "id": "bigGames", "n": 7, "act": 3, "title": "Big games", "accent": "red", "priority": "core", "data": "bigGames",
       "track": { "title": "Remember the Name", "artist": "Fort Minor" },
       "if": "countdown.length",
       "screens": [
@@ -144,7 +144,7 @@
       ]
     },
     {
-      "id": "draftClass", "n": 8, "act": 3, "title": "Draft class", "priority": "core", "data": "draftClass",
+      "id": "draftClass", "n": 8, "act": 3, "title": "Draft class", "accent": "chalk", "priority": "core", "data": "draftClass",
       "track": { "title": "Welcome to the Jungle", "artist": "Guns N' Roses" },
       "if": "picks > 0",
       "screens": [
@@ -179,7 +179,7 @@
       ]
     },
     {
-      "id": "bench", "n": 9, "act": 3, "title": "Bench points", "priority": "core", "data": "bench",
+      "id": "bench", "n": 9, "act": 3, "title": "Bench points", "accent": "green", "priority": "core", "data": "bench",
       "track": { "title": "Sitting, Waiting, Wishing", "artist": "Jack Johnson" },
       "screens": [
         { "type": "teaser", "headline": "Some of your best points never counted." },
@@ -222,7 +222,7 @@
       ]
     },
     {
-      "id": "injuries", "n": 10, "act": 3, "title": "Injury report", "priority": "core", "data": "injuries",
+      "id": "injuries", "n": 10, "act": 3, "title": "Injury report", "accent": "red", "priority": "core", "data": "injuries",
       "track": { "title": "Hurt", "artist": "Johnny Cash" },
       "if": "gamesMissed > 0",
       "screens": [
@@ -247,7 +247,7 @@
       ]
     },
     {
-      "id": "waiverWire", "n": 11, "act": 4, "title": "Waiver wire", "priority": "core", "data": "waiverWire",
+      "id": "waiverWire", "n": 11, "act": 4, "title": "Waiver wire", "accent": "blue", "priority": "core", "data": "waiverWire",
       "track": { "title": "Smooth Criminal", "artist": "Michael Jackson" },
       "if": "pickups > 0",
       "screens": [
@@ -281,7 +281,7 @@
       ]
     },
     {
-      "id": "trades", "n": 12, "act": 4, "title": "Trades", "priority": "nice", "enabled": false, "data": "trades",
+      "id": "trades", "n": 12, "act": 4, "title": "Trades", "accent": "gold", "priority": "nice", "enabled": false, "data": "trades",
       "track": { "title": "Money", "artist": "Pink Floyd" },
       "if": "count > 0",
       "screens": [
@@ -305,7 +305,7 @@
       ]
     },
     {
-      "id": "rosterEvolution", "n": 13, "act": 4, "title": "Roster evolution", "priority": "core", "data": "rosterEvolution",
+      "id": "rosterEvolution", "n": 13, "act": 4, "title": "Roster evolution", "accent": "green", "priority": "core", "data": "rosterEvolution",
       "track": { "title": "Changes", "artist": "David Bowie" },
       "screens": [
         { "type": "teaser", "headline": "Draft day vs. the final whistle.", "subline": "{moves.pickups|count:pickup}, {moves.trades|count:trade}, {moves.departures|count:player} shown the door." },
@@ -351,7 +351,7 @@
       ]
     },
     {
-      "id": "weeks", "n": 14, "act": 5, "title": "Best and worst weeks", "priority": "nice", "enabled": false, "data": "weeks",
+      "id": "weeks", "n": 14, "act": 5, "title": "Best and worst weeks", "accent": "blue", "priority": "nice", "enabled": false, "data": "weeks",
       "track": { "title": "Bad Day", "artist": "Daniel Powter" },
       "screens": [
         { "type": "teaser", "headline": "{all.length} weeks.", "subline": "Some to frame, some to forget." },
@@ -367,7 +367,7 @@
       ]
     },
     {
-      "id": "luck", "n": 15, "act": 5, "title": "Luck", "priority": "core", "data": "luck",
+      "id": "luck", "n": 15, "act": 5, "title": "Luck", "accent": "chalk", "priority": "core", "data": "luck",
       "track": { "title": "Ironic", "artist": "Alanis Morissette" },
       "screens": [
         { "type": "teaser", "headline": "Did the schedule hate you?" },
@@ -395,7 +395,7 @@
       ]
     },
     {
-      "id": "rivals", "n": 16, "act": 5, "title": "Rivals", "priority": "core", "data": "rivals",
+      "id": "rivals", "n": 16, "act": 5, "title": "Rivals", "accent": "red", "priority": "core", "data": "rivals",
       "track": { "title": "Seven Nation Army", "artist": "The White Stripes" },
       "screens": [
         { "type": "teaser", "headline": "Every season has a villain.", "subline": "Yours has a name." },
@@ -452,7 +452,7 @@
       ]
     },
     {
-      "id": "finalStanding", "n": 17, "act": 5, "title": "Final standing", "priority": "core", "data": "finalStanding",
+      "id": "finalStanding", "n": 17, "act": 5, "title": "Final standing", "accent": "blue", "priority": "core", "data": "finalStanding",
       "track": [
         { "if": "bracket == 'playoffs'", "title": "The Best", "artist": "Tina Turner" },
         { "title": "Mad World", "artist": "Gary Jules" }
@@ -493,7 +493,7 @@
       ]
     },
     {
-      "id": "playerCards", "n": 19, "act": 6, "title": "Player card pack", "priority": "core", "data": "playerCards",
+      "id": "playerCards", "n": 19, "act": 6, "title": "Player card pack", "accent": "gold", "priority": "core", "data": "playerCards",
       "track": { "title": "Thunderstruck", "artist": "AC/DC" },
       "if": "cards.length",
       "screens": [
@@ -534,7 +534,7 @@
       ]
     },
     {
-      "id": "recap", "n": 22, "act": 6, "title": "Recap cards", "priority": "core", "data": "recap",
+      "id": "recap", "n": 22, "act": 6, "title": "Recap cards", "accent": "green", "priority": "core", "data": "recap",
       "track": { "title": "Don't Stop Me Now", "artist": "Queen" },
       "screens": [
         { "type": "teaser", "headline": "What a season!", "subline": "Look at everything you did." },
@@ -580,7 +580,7 @@
       ]
     },
     {
-      "id": "awards", "n": 23, "act": 6, "title": "League awards", "priority": "core", "data": "awards",
+      "id": "awards", "n": 23, "act": 6, "title": "League awards", "accent": "gold", "priority": "core", "data": "awards",
       "track": { "title": "We Are the Champions", "artist": "Queen" },
       "screens": [
         { "type": "teaser", "headline": "The whole league, one stage.", "subline": "{league.name} {league.season}: the awards." },

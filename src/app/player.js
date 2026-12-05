@@ -67,7 +67,10 @@ export function createPlayer(phone, { story, wrap, sound, startAt = 0, onExit, o
   );
   const toastEl = h('div.toast', { role: 'status' });
 
-  phone.replaceChildren(progress, topbar, host, bottombar, sheet, toastEl);
+  // Behind the screens: the look's grain, glows and motifs.
+  const atmos = h('div.atmos', { 'aria-hidden': 'true' });
+
+  phone.replaceChildren(atmos, progress, topbar, host, bottombar, sheet, toastEl);
   phone.classList.add('phone--story');
 
   // ---- Showing screens -------------------------------------------------------------
@@ -96,6 +99,7 @@ export function createPlayer(phone, { story, wrap, sound, startAt = 0, onExit, o
     view.onShow?.();
 
     phone.dataset.chapter = chapter.id;
+    phone.dataset.accent = chapter.accent ?? 'chalk'; // the look maps the role to a color
     phone.dataset.kind = screen.kind;
     phone.dataset.type = screen.type;
     // Top bar: league logo on teasers, the chapter's track elsewhere.
@@ -318,6 +322,7 @@ export function createPlayer(phone, { story, wrap, sound, startAt = 0, onExit, o
       window.removeEventListener('keydown', onKey);
       phone.classList.remove('phone--story', 'has-sheet');
       delete phone.dataset.chapter;
+      delete phone.dataset.accent;
       delete phone.dataset.kind;
       delete phone.dataset.type;
     },
