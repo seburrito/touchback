@@ -1,0 +1,212 @@
+/* C2: Color rush. Prime time turned up: every screen is a full-screen
+   broadcast graphic in the chapter's color, pinstriped, with a navy slab
+   across the bottom. White type with navy hard shadows, navy chips, solid
+   lower-third bars. Builds on primetime.css. */
+
+@import url('primetime.css');
+
+:root {
+  --navy: #070b18;
+}
+
+/* --field: the screen's color, --deep: its shadow side, --pop: numbers on
+   the navy bars, --shade: the hard shadow under big numbers. */
+.phone[data-accent='blue'] {
+  --field: #1f4fe0;
+  --deep: #0c2a8c;
+  --ink: #ffffff;
+  --accent: #ffffff;
+  --pop: #8fb0ff;
+  --shade: var(--navy);
+}
+.phone[data-accent='red'] {
+  --field: #e11d38;
+  --deep: #85091c;
+  --ink: #ffffff;
+  --accent: #ffffff;
+  --pop: #ff7d8d;
+  --shade: var(--navy);
+}
+.phone[data-accent='green'] {
+  --field: #0c9a4e;
+  --deep: #044f28;
+  --ink: #ffffff;
+  --accent: #ffffff;
+  --pop: #4be596;
+  --shade: var(--navy);
+}
+.phone[data-accent='gold'] {
+  --field: #ffc21a;
+  --deep: #d18e00;
+  --ink: #070b18;
+  --accent: #070b18;
+  --pop: #ffc21a;
+  --shade: #ffffff;
+}
+.phone[data-accent='chalk'] {
+  --field: #eef1f8;
+  --deep: #b8c3de;
+  --ink: #070b18;
+  --accent: #070b18;
+  --pop: #ffffff;
+  --shade: #ffffff;
+}
+
+.phone[data-accent] {
+  --bg: var(--field);
+  --surface-2: var(--deep);
+  color: var(--ink);
+}
+
+/* ---- Atmosphere ------------------------------------------------------- */
+
+.atmos {
+  background:
+    repeating-linear-gradient(112deg, color-mix(in srgb, var(--ink) 7%, transparent) 0 0.25cqw, transparent 0.25cqw 2.2cqw),
+    linear-gradient(112deg, transparent 0 38%, rgba(255, 255, 255, 0.12) 38% 60%, transparent 60%),
+    radial-gradient(ellipse 110% 70% at 100% 100%, var(--deep), transparent 70%),
+    radial-gradient(ellipse 80% 50% at 0% 0%, rgba(255, 255, 255, 0.16), transparent 70%),
+    var(--field);
+}
+
+/* The navy slab with a white edge, under the bottom bar. */
+/* High on the left, just above "Next"; low on the right, under the
+   Share button. */
+.atmos::after {
+  height: 34.5cqw;
+  background: var(--navy);
+  box-shadow: 0 -1.2cqw 0 rgba(255, 255, 255, 0.9);
+  transform: skewY(4deg);
+  opacity: 1;
+}
+
+.phone[data-kind='teaser'] .atmos::after {
+  height: 46cqw;
+  opacity: 1;
+}
+
+.bottombar {
+  color: #fff;
+}
+
+.bottombar .round:not(.fulllist) {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+
+.round:not(.fulllist),
+.nowplaying {
+  background: color-mix(in srgb, var(--navy) 22%, transparent);
+}
+
+/* ---- Type ------------------------------------------------------------- */
+
+.big {
+  text-shadow: 1.2cqw 1.2cqw 0 var(--shade);
+}
+
+.big--m {
+  text-shadow: 0.9cqw 0.9cqw 0 var(--shade);
+}
+
+.big--s {
+  text-shadow: 0.7cqw 0.7cqw 0 var(--shade);
+}
+
+.big--xs {
+  text-shadow: 0.5cqw 0.5cqw 0 var(--shade);
+}
+
+.headline,
+.heading {
+  text-shadow: 0.6cqw 0.6cqw 0 color-mix(in srgb, var(--shade) 60%, transparent);
+}
+
+.kicker {
+  background: var(--navy);
+  color: #fff;
+}
+
+/* Highlighted stats sit in navy boxes. */
+.body strong,
+.subline strong {
+  color: #fff;
+  background: var(--navy);
+  padding: 0 0.3em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.bleed::after {
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--field) 50%, transparent), transparent 25%),
+    linear-gradient(112deg, transparent 62%, rgba(255, 255, 255, 0.14) 62.5%, transparent 74%);
+}
+
+/* ---- Lists, grids, faces ---------------------------------------------- */
+
+.row {
+  background: color-mix(in srgb, var(--navy) 88%, transparent);
+  box-shadow: inset 0.9cqw 0 0 var(--pop);
+  color: #fff;
+}
+
+.row .row__title {
+  color: #fff;
+}
+
+.row .row__n,
+.row .row__value {
+  color: var(--pop);
+}
+
+.row--you {
+  background: #fff;
+  box-shadow: none;
+}
+
+.row--you,
+.row--you .row__title,
+.row--you .row__meta,
+.row--you .row__n,
+.row--you .row__value {
+  color: var(--navy);
+}
+
+.grid__cell {
+  border-top-color: var(--navy);
+}
+
+.collage .face {
+  box-shadow: 0 0 0 1cqw var(--field), 0 0 0 1.6cqw #fff;
+}
+
+.face--ring {
+  box-shadow: 0 0 0 1.6cqw var(--field), 0 0 0 2.6cqw #fff, 2cqw 2cqw 0 2.6cqw var(--navy);
+}
+
+/* ---- Player cards: navy graphics card on the color ------------------- */
+
+.card__face {
+  color: #fff;
+  background:
+    linear-gradient(112deg, transparent 55%, color-mix(in srgb, var(--field) 30%, transparent) 55.5%, transparent 70%),
+    linear-gradient(180deg, #121a36, var(--navy) 70%);
+  box-shadow: inset 0 -1.6cqw 0 var(--field), 0 3cqw 6cqw rgba(0, 0, 0, 0.3);
+}
+
+.card__name {
+  color: #fff;
+}
+
+.card .grid dd {
+  color: var(--pop);
+}
+
+.card .grid__cell {
+  border-top-color: var(--pop);
+}
+
+.pile__layer {
+  background: #10162c;
+  box-shadow: inset 0 -1cqw 0 var(--field);
+}
