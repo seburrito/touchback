@@ -4,6 +4,7 @@
 // player how. Every chapter's numbers are computed from this model.
 
 import { createNfl } from '../data/nfl.js';
+import { ordinal } from '../format.js';
 
 const NON_STARTER_SLOTS = new Set(['BN', 'IR', 'TAXI']);
 
@@ -84,6 +85,21 @@ function roundWeeks(settings, round, rounds) {
   if (type === 2) return [start + (round - 1) * 2, start + (round - 1) * 2 + 1];
   if (type === 1 && round === rounds) return [start + round - 1, start + round];
   return [start + round - 1];
+}
+
+// A readable name for a bracket game: "Semifinal", "Championship",
+// "Game for 3rd place", "Toilet bowl final" and so on.
+function roundName(g, numTeams, toiletBowl) {
+  const best = g.placesAtStake?.[0];
+  if (g.side === 'winners') {
+    if (best === 1) return 'Championship';
+    if (best) return `Game for ${ordinal(best)} place`;
+    const left = g.rounds - g.round;
+    return left === 1 ? 'Semifinal' : left === 2 ? 'Quarterfinal' : `Playoffs, round ${g.round}`;
+  }
+  if (toiletBowl && best === numTeams - 1) return 'Toilet bowl final';
+  if (best) return `Game for ${ordinal(best)} place`;
+  return `${toiletBowl ? 'Toilet bowl' : 'Consolation bracket'}, round ${g.round}`;
 }
 
 export function buildSeason(raw, nflData) {
@@ -240,6 +256,7 @@ export function buildSeason(raw, nflData) {
     else if (toiletBowl) g.placesAtStake = [numTeams - g.placement, numTeams - g.placement + 1];
     else g.placesAtStake = [playoffTeams + g.placement, playoffTeams + g.placement + 1];
   }
+  for (const g of [...winnersGames, ...losersGames]) g.roundName = roundName(g, numTeams, toiletBowl);
   // Teams without a placement game keep their regular-season order in the
   // places left over.
   const taken = new Set(places.values());

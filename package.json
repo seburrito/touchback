@@ -9,6 +9,7 @@
   },
   "scripts": {
     "build:nfl": "node scripts/build-nfl-data.mjs",
+    "serve": "node scripts/serve.mjs",
     "stats": "node scripts/print-stats.mjs",
     "test": "node --test"
   }

@@ -66,9 +66,12 @@ export function createSleeper({ fetchJson = defaultFetchJson, concurrency = 6 } 
     return perYear.flat();
   }
 
-  // Everything one league season needs: about 45 calls.
-  async function loadLeague(leagueId, { onProgress } = {}) {
-    const league = await get(`/league/${leagueId}`);
+  const getLeague = (leagueId) => get(`/league/${leagueId}`);
+
+  // Everything one league season needs: about 45 calls. Pass `league` if
+  // you already fetched it.
+  async function loadLeague(leagueId, { onProgress, league: known } = {}) {
+    const league = known ?? (await getLeague(leagueId));
     if (!league) throw new Error(`League ${leagueId} not found`);
     const lastWeek = Number(league.settings?.last_scored_leg) || 17;
     const weeks = Array.from({ length: lastWeek }, (_, i) => i + 1);
@@ -105,5 +108,5 @@ export function createSleeper({ fetchJson = defaultFetchJson, concurrency = 6 } 
     return raw;
   }
 
-  return { getUser, getNflState, getUserSeasons, loadLeague };
+  return { getUser, getNflState, getUserSeasons, getLeague, loadLeague };
 }

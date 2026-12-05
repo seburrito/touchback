@@ -6,13 +6,15 @@
 //   data/stats-{season}.json    per week: which NFL teams played whom, and for
 //                               every player his team, whether he played (gp)
 //                               and the raw stats that fantasy scoring uses
+//   data/seasons.json           the seasons that have these files; the start
+//                               screen only offers leagues from those seasons
 //
 // Points are not stored: each league scores the raw stats with its own
 // scoring settings (src/data/nfl.js).
 //
 // Usage: node scripts/build-nfl-data.mjs [--season 2025] [--refresh]
 
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createFetchJson, ROOT } from './lib/fetch-json.mjs';
 import { SCORING_KEYS } from '../src/data/scoring-keys.js';
@@ -96,6 +98,10 @@ async function main() {
     join(ROOT, 'data', `stats-${season}.json`),
     JSON.stringify({ ...meta, positions: POSITIONS, scoringKeys: SCORING_KEYS, weeks }),
   );
+  const index = join(ROOT, 'data', 'seasons.json');
+  const known = await readFile(index, 'utf8').then((t) => JSON.parse(t).seasons, () => []);
+  const seasons = [...new Set([...known, String(season)])].sort().reverse();
+  await writeFile(index, `${JSON.stringify({ seasons }, null, 2)}\n`);
   console.log(`Wrote ${Object.keys(players).length} players and ${WEEKS} weeks of stats.`);
 }
 

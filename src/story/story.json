@@ -1,0 +1,580 @@
+{
+  "version": 1,
+  "timing": { "teaser": 6000, "default": 10000 },
+  "acts": [
+    { "n": 1, "title": "Kickoff" },
+    { "n": 2, "title": "Who you are" },
+    { "n": 3, "title": "Your players" },
+    { "n": 4, "title": "Front office" },
+    { "n": 5, "title": "The games" },
+    { "n": 6, "title": "Big finish" }
+  ],
+  "chapters": [
+    {
+      "id": "kickoff", "n": 1, "act": 1, "title": "Kickoff", "priority": "core", "data": "kickoff",
+      "track": { "title": "Heavy Action", "artist": "Johnny Pearson" },
+      "screens": [
+        { "type": "teaser", "gate": "tap", "headline": "Get ready, {me.username}", "subline": "Your {league.season} season in {league.name}, wrapped.", "hint": "Tap to start" },
+        { "type": "teaser", "headline": "{managers} managers. {weeks} weeks. {regularSeasonPoints|int} regular-season points.", "subline": "Now it's your turn." }
+      ]
+    },
+    {
+      "id": "draftDay", "n": 2, "act": 1, "title": "Draft day", "priority": "core", "data": "draftDay",
+      "track": { "title": "Lose Yourself", "artist": "Eminem" },
+      "if": "available",
+      "screens": [
+        { "type": "teaser", "headline": "Your season started at pick {pick.label}", "subline": "Round {pick.round}, pick {pick.inRound}. No pressure." },
+        {
+          "type": "player", "share": true,
+          "kicker": "Your first pick", "headline": "{player.name}", "meta": "{player.position} · {player.nflTeam|or:FA}", "image": "{player.pid|headshot}",
+          "big": "{startedPts|pts}", "label": "points for you",
+          "body": "You took {player.name}. He scored {startedPts|pts} points for you in {starts|count:start}.",
+          "lines": [
+            { "if": "value.posFinishRank", "text": "Drafted as {player.position}{value.posDraftRank}, finished {player.position}{value.posFinishRank}." }
+          ]
+        }
+      ],
+      "fallback": [
+        { "type": "teaser", "headline": "No draft picks on record.", "subline": "Autodraft? Joined late? Either way, a bold start." }
+      ]
+    },
+    {
+      "id": "pointsScored", "n": 3, "act": 1, "title": "Points scored", "priority": "core", "data": "pointsScored",
+      "track": { "title": "Kernkraft 400", "artist": "Zombie Nation" },
+      "screens": [
+        {
+          "type": "teaser", "headline": "You scored a lot this year.", "subline": "We counted.",
+          "variants": { "bottom": { "headline": "You scored points this year.", "subline": "We counted. It didn't take long." } }
+        },
+        {
+          "type": "stat", "share": true,
+          "kicker": "Not bad", "big": "{value|int}", "label": "points scored",
+          "body": "{rank|ordinal} of {of} in the league, {vsAverage|vs} the league average.",
+          "note": "Regular season, weeks 1–{weeks}.",
+          "variants": { "top": { "kicker": "Big numbers" }, "bottom": { "kicker": "Well…" } }
+        }
+      ]
+    },
+    {
+      "id": "rosterAge", "n": 4, "act": 2, "title": "Roster age", "priority": "nice", "enabled": false, "data": "rosterAge",
+      "track": { "title": "Forever Young", "artist": "Alphaville" },
+      "if": "value",
+      "screens": [
+        { "type": "teaser", "headline": "How old is your team?", "subline": "Guess first." },
+        { "type": "guess", "hint": "Slide to guess", "headline": "Your starters' average age", "answer": "{value|num:1}" },
+        {
+          "type": "stat", "share": true,
+          "kicker": "Your starters averaged", "big": "{value|num:1}", "label": "years",
+          "body": "The {rank|ordinal} youngest of {of}. Oldest: {oldest.name} ({oldest.age|num:1}). Youngest: {youngest.name} ({youngest.age|num:1})."
+        }
+      ]
+    },
+    {
+      "id": "pointsByPosition", "n": 5, "act": 2, "title": "Points by position", "priority": "nice", "enabled": false, "data": "pointsByPosition",
+      "track": { "title": "Jump Around", "artist": "House of Pain" },
+      "screens": [
+        { "type": "teaser", "headline": "{playersWhoScored} players scored for you.", "subline": "Here's where the points came from." },
+        {
+          "type": "list", "share": true, "heading": "Your positions",
+          "items": "positions",
+          "item": { "title": "{position}", "meta": "Best: {best.name}, {best.pts|pts}", "value": "{share|pct}" }
+        }
+      ]
+    },
+    {
+      "id": "managerJob", "n": 6, "act": 2, "title": "Manager job", "priority": "core", "data": "managerJob",
+      "track": { "title": "9 to 5", "artist": "Dolly Parton" },
+      "screens": [
+        { "type": "teaser", "headline": "Every manager has a day job.", "subline": "What's yours?" },
+        {
+          "type": "stat", "share": true,
+          "kicker": "Your manager job", "big": "{title}",
+          "body": [
+            { "if": "measure == 'moves'", "text": "{value|count:add and drop/adds and drops}, {rank|ordinal} in the league. The average manager made {leagueAverage|int}." },
+            { "if": "measure == 'fewestMoves' && fallback", "text": "Nothing about your season stood out, so your roster goes under glass: {value|count:move} all year." },
+            { "if": "measure == 'fewestMoves'", "text": "Just {value|count:roster move} all season. Your draft roster stayed under glass." },
+            { "if": "measure == 'trades'", "text": "{value|count:trade}, {rank|ordinal} in the league. Everybody got a pitch." },
+            { "if": "measure == 'pickupShare'", "text": "{value|pct} of your points came off the waiver wire, {rank|ordinal} in the league." },
+            { "if": "measure == 'maxBid'", "text": "You put {value|money} on a single FAAB bid. The league's biggest bids averaged {leagueAverage|money}." },
+            { "if": "measure == 'swings'", "text": "Your score swung {value|num:1} points from week to week, the {rank|ordinal} wildest ride in the league." },
+            { "if": "measure == 'benchPoints'", "text": "{value|pts} points left on your bench, {rank|ordinal} in the league. Asleep on duty." },
+            { "if": "measure == 'draftedPoints'", "text": "{value|pts} points from players you drafted, {rank|ordinal} in the league." },
+            { "if": "measure == 'closeWins'", "text": "{value|count:win} by fewer than 5 points. In and out before anyone noticed." }
+          ],
+          "lines": [
+            { "if": "runnersUp.length", "text": "Side hustle: {runnersUp.0.title}" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bigGames", "n": 7, "act": 3, "title": "Big games", "priority": "core", "data": "bigGames",
+      "track": { "title": "Remember the Name", "artist": "Fort Minor" },
+      "if": "countdown.length",
+      "screens": [
+        { "type": "teaser", "headline": "{playersStarted} players started for you. Some of them had a day.", "subline": "Your three biggest single games. Countdown." },
+        {
+          "type": "countdown", "each": "countdown", "share": "$last",
+          "kicker": "#{rank}", "headline": "{name}", "meta": "{position} · {nflTeam|or:FA} vs {nflOpponent|or:?} · week {week}", "image": "{pid|headshot}",
+          "big": "{pts|pts}", "label": "points vs {game.opponent.teamName}",
+          "body": [
+            { "if": "fact == 'decided'", "text": "You won by {game.margin|pts}. Without him you'd have lost by {wouldHaveLostBy|pts}." },
+            { "if": "fact == 'bracket'", "text": "He did it in the {game.bracket.roundName|lower}, and you won it." },
+            { "if": "fact == 'leagueRank' && leagueRankThisWeek.rank == 1", "text": "The best start in the whole league that week, out of {leagueRankThisWeek.of}." },
+            { "if": "fact == 'leagueRank'", "text": "The {leagueRankThisWeek.rank|ordinal} best start in the whole league that week, out of {leagueRankThisWeek.of}." },
+            { "if": "fact == 'acquired' && acquired.how == 'draft'", "text": "Not bad for a {acquired.pick.label} pick." },
+            { "if": "fact == 'acquired' && acquired.how == 'waiver'", "text": "Not bad for a week-{acquired.week} waiver claim ({acquired.bid|money})." },
+            { "if": "fact == 'acquired' && acquired.how == 'free_agent'", "text": "Not bad for a free agent you grabbed in week {acquired.week}." },
+            { "if": "fact == 'acquired' && acquired.how == 'trade'", "text": "Not bad for a guy you traded for in week {acquired.week}." },
+            { "text": "{shareOfTeam|pct} of your team's {game.pts|pts} points that week." }
+          ]
+        },
+        {
+          "type": "list", "share": true, "heading": "Your biggest games",
+          "items": "top5",
+          "item": { "title": "{name}", "meta": "Week {week} vs {game.opponent.teamName}", "value": "{pts|pts}", "image": "{pid|headshot}" },
+          "fullList": {
+            "title": "Every starter's best game", "items": "full",
+            "item": { "title": "{name}", "meta": "Week {week} vs {game.opponent.teamName}", "value": "{pts|pts}" }
+          }
+        }
+      ]
+    },
+    {
+      "id": "draftClass", "n": 8, "act": 3, "title": "Draft class", "priority": "core", "data": "draftClass",
+      "track": { "title": "Welcome to the Jungle", "artist": "Guns N' Roses" },
+      "if": "picks > 0",
+      "screens": [
+        { "type": "teaser", "headline": "You drafted {picks} players.", "subline": "Dig through them." },
+        {
+          "type": "carousel", "hint": "Swipe through your draft class",
+          "items": "rows",
+          "item": {
+            "kicker": "Pick {pick.label}", "title": "{player.name}", "meta": "{player.position} · {player.nflTeam|or:FA}", "image": "{player.pid|headshot}",
+            "lines": [
+              "{startedPts|pts} points for you in {starts|count:start}",
+              { "if": "posFinishRank", "text": "Drafted {player.position}{posDraftRank}, finished {player.position}{posFinishRank}" },
+              { "if": "!stillOnTeam", "text": "Gone before the end" }
+            ]
+          }
+        },
+        {
+          "type": "player", "if": "steal", "share": true,
+          "kicker": "Your steal", "headline": "{steal.player.name}", "meta": "Pick {steal.pick.label}", "image": "{steal.player.pid|headshot}",
+          "big": "{steal.player.position}{steal.posFinishRank}", "label": "drafted as {steal.player.position}{steal.posDraftRank}",
+          "body": "{steal.startedPts|pts} points for you. Somebody pass this man a scouting job."
+        },
+        {
+          "type": "player", "if": "bust", "share": true,
+          "kicker": "Your bust", "headline": "{bust.player.name}", "meta": "Pick {bust.pick.label}", "image": "{bust.player.pid|headshot}",
+          "big": "{bust.player.position}{bust.posFinishRank}", "label": "drafted as {bust.player.position}{bust.posDraftRank}",
+          "body": "{bust.startedPts|pts} points for you. We expected more. So did you."
+        }
+      ],
+      "fallback": [
+        { "type": "teaser", "headline": "0 players drafted.", "subline": "You skipped the draft and still showed up. Respect." }
+      ]
+    },
+    {
+      "id": "bench", "n": 9, "act": 3, "title": "Bench points", "priority": "core", "data": "bench",
+      "track": { "title": "Sitting, Waiting, Wishing", "artist": "Jack Johnson" },
+      "screens": [
+        { "type": "teaser", "headline": "Some of your best points never counted." },
+        {
+          "type": "stat", "share": true,
+          "kicker": "Left on the bench", "big": "{points|pts}", "label": "points",
+          "body": "{efficiency|num:1}% lineup efficiency, {efficiencyRank.rank|ordinal} of {efficiencyRank.of}.",
+          "lines": [
+            { "if": "lineupLosses.length", "text": "Your best lineup would have won {lineupLosses.length|count:more game}." }
+          ],
+          "note": "Regular season, weeks 1–{weeks}.",
+          "variants": {
+            "top": { "kicker": "Sharp lineups. Still left on the bench" },
+            "bottom": { "kicker": "The bench was cooking. Left there" }
+          }
+        },
+        {
+          "type": "list", "share": true, "if": "culprits.length", "heading": "Your bench all-stars", "subline": "Points they scored while you sat them",
+          "items": "culprits",
+          "item": { "title": "{name}", "meta": "{position}", "value": "{pts|pts}", "image": "{pid|headshot}" },
+          "fullList": { "title": "Every point you left on the bench", "items": "culpritsFull", "item": { "title": "{name}", "meta": "{position}", "value": "{pts|pts}" } }
+        },
+        {
+          "type": "stat", "share": true, "if": "worstCall",
+          "kicker": "Your worst call", "big": "Week {worstCall.week}",
+          "body": "You started {worstCall.started.name} ({worstCall.started.pts|pts}) and benched {worstCall.benched.name} ({worstCall.benched.pts|pts}).",
+          "lines": [
+            { "if": "worstCall.costTheGame", "text": "That one cost you the game." },
+            { "if": "worstCall.game.result == 'W'", "text": "You won anyway. Lucky." },
+            { "text": "You lost by {worstCall.game.margin|pts} anyway, so at least it didn't matter." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "injuries", "n": 10, "act": 3, "title": "Injury report", "priority": "core", "data": "injuries",
+      "track": { "title": "Hurt", "artist": "Johnny Cash" },
+      "if": "gamesMissed > 0",
+      "screens": [
+        {
+          "type": "teaser", "headline": "Your players missed {gamesMissed|count:game}.", "subline": "About average pain.",
+          "variants": { "top": { "subline": "The trainers' room had your name on the door." }, "bottom": { "subline": "Could have been worse. Ask around." } }
+        },
+        {
+          "type": "player", "share": true, "if": "worst",
+          "kicker": "Your most costly injury", "headline": "{worst.name}", "meta": "{worst.position}", "image": "{worst.pid|headshot}",
+          "big": "{worst.gamesMissed}", "label": "games missed",
+          "body": "At his {worst.avg|pts} points a game, that's about {worst.pointsLost|int} points you never got."
+        },
+        {
+          "type": "list", "share": true, "if": "full.length > 1", "heading": "Your injury report",
+          "items": "full",
+          "item": { "title": "{name}", "meta": "{gamesMissed|count:game} missed", "value": "≈{pointsLost|int}", "image": "{pid|headshot}" },
+          "fullList": { "title": "Everyone who missed time", "items": "full", "item": { "title": "{name}", "meta": "{gamesMissed|count:game} missed", "value": "≈{pointsLost|int}" } }
+        }
+      ],
+      "fallback": [
+        { "type": "teaser", "headline": "0 games missed.", "subline": "Your players were built different. Or they never played. We're not asking." }
+      ]
+    },
+    {
+      "id": "waiverWire", "n": 11, "act": 4, "title": "Waiver wire", "priority": "core", "data": "waiverWire",
+      "track": { "title": "Smooth Criminal", "artist": "Michael Jackson" },
+      "if": "pickups > 0",
+      "screens": [
+        {
+          "type": "teaser", "headline": "{pickups|count:pickup}, {faabSpent|money} of {faabBudget|money} FAAB spent.", "subline": "Let's see what you got for it.",
+          "variants": { "top": { "subline": "The waiver wire is your second home." }, "bottom": { "subline": "You mostly trusted your draft." } }
+        },
+        {
+          "type": "player", "share": true, "if": "best",
+          "kicker": "Your best pickup", "headline": "{best.name}", "meta": "{best.position}", "image": "{best.pid|headshot}",
+          "big": "{best.startedPts|pts}", "label": "points in your lineup after the pickup",
+          "body": [
+            { "if": "best.bid > 0", "text": "Picked up in week {best.week} for {best.bid|money}. That's {best.perDollar|num:1} points per dollar." },
+            { "text": "Picked up in week {best.week} for nothing. Free money." }
+          ]
+        },
+        {
+          "type": "list", "share": true, "heading": "Your top pickups",
+          "items": "top5",
+          "item": { "title": "{name}", "meta": "Week {week} · {bid|money}", "value": "{startedPts|pts}", "image": "{pid|headshot}" },
+          "fullList": { "title": "Every pickup", "items": "full", "item": { "title": "{name}", "meta": "Week {week} · {bid|money} · {starts|count:start}", "value": "{startedPts|pts}" } }
+        },
+        {
+          "type": "list", "share": true, "if": "lostBids.length", "heading": "The ones that got away", "subline": "Bids you lost, and what those players scored for someone else",
+          "items": "lostBids",
+          "item": { "title": "{name}", "meta": "You bid {bid|money}, {wentToName} paid {winningBid|money}", "value": "{scoredForThem|or:0|pts}", "image": "{pid|headshot}" },
+          "fullList": { "title": "Every lost bid", "items": "lostBids", "item": { "title": "{name}", "meta": "Week {week}: you bid {bid|money}, {wentToName} paid {winningBid|money}", "value": "{scoredForThem|or:0|pts}" } }
+        }
+      ],
+      "fallback": [
+        { "type": "teaser", "headline": "0 pickups.", "subline": "You trusted the draft. All season. Bold." }
+      ]
+    },
+    {
+      "id": "trades", "n": 12, "act": 4, "title": "Trades", "priority": "nice", "enabled": false, "data": "trades",
+      "track": { "title": "Money", "artist": "Pink Floyd" },
+      "if": "count > 0",
+      "screens": [
+        { "type": "teaser", "headline": "Let's talk about your {count|count:trade}." },
+        {
+          "type": "carousel", "share": true, "hint": "Swipe through your trades",
+          "items": "list",
+          "item": {
+            "kicker": "Week {week}",
+            "title": [
+              { "if": "verdict == 'won'", "text": "You won this one" },
+              { "if": "verdict == 'lost'", "text": "You lost this one" },
+              { "text": "Call it even" }
+            ],
+            "lines": ["You got {mine.total|pts} points after the trade", "They got {others.0.total|pts}"]
+          }
+        }
+      ],
+      "fallback": [
+        { "type": "teaser", "headline": "0 trades.", "subline": "Commitment issues?" }
+      ]
+    },
+    {
+      "id": "rosterEvolution", "n": 13, "act": 4, "title": "Roster evolution", "priority": "core", "data": "rosterEvolution",
+      "track": { "title": "Changes", "artist": "David Bowie" },
+      "screens": [
+        { "type": "teaser", "headline": "Draft day vs. the final whistle.", "subline": "{moves.pickups|count:pickup}, {moves.trades|count:trade}, {moves.departures|count:player} shown the door." },
+        {
+          "type": "compare", "hint": "Swipe between your draft roster and your final roster",
+          "lists": [
+            { "title": "Draft day", "items": "draftRoster", "item": { "title": "{name}", "meta": "{pick}", "highlight": "stillOnTeam" } },
+            {
+              "title": "Final whistle", "items": "finalRoster",
+              "item": {
+                "title": "{name}", "highlight": "how == 'draft'",
+                "meta": [
+                  { "if": "how == 'draft'", "text": "Drafted" },
+                  { "if": "how == 'waiver'", "text": "Waiver claim" },
+                  { "if": "how == 'free_agent'", "text": "Free agent" },
+                  { "if": "how == 'trade'", "text": "Trade" },
+                  { "text": "Other" }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "stat", "share": true,
+          "kicker": "Still standing", "big": "{draftedStillThere} of {draftedTotal}", "label": "drafted players made it to the end",
+          "stats": [
+            "Draft: {shareBySource.draft|pct} of your points",
+            "Waivers: {shareBySource.waiver|pct}",
+            "Free agents: {shareBySource.free_agent|pct}",
+            { "if": "pointsBySource.trade > 0", "text": "Trades: {shareBySource.trade|pct}" }
+          ]
+        },
+        {
+          "type": "stat", "share": true,
+          "kicker": "The net effect of your moves", "big": "{netEffect.net|signed}", "label": "points",
+          "lines": [
+            "+{netEffect.gained|int} from pickups and trade-ins in your lineup",
+            "−{netEffect.lostToRivals|int} scored in rivals' lineups by players you let go",
+            { "if": "netEffect.biggestRegret", "text": "Biggest regret: {netEffect.biggestRegret.name}, {netEffect.biggestRegret.forRivals|pts} points for rivals after leaving." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weeks", "n": 14, "act": 5, "title": "Best and worst weeks", "priority": "nice", "enabled": false, "data": "weeks",
+      "track": { "title": "Bad Day", "artist": "Daniel Powter" },
+      "screens": [
+        { "type": "teaser", "headline": "{all.length} weeks.", "subline": "Some to frame, some to forget." },
+        {
+          "type": "stat", "share": true,
+          "kicker": "Your best week", "big": "{best.pts|pts}", "label": "points in week {best.week}",
+          "lines": ["Your worst: {worst.pts|pts} in week {worst.week}."]
+        },
+        {
+          "type": "list", "share": true, "heading": "Your top weeks", "items": "top3",
+          "item": { "title": "Week {week}", "meta": "{game.result|or:Bye}, {rankThisWeek|ordinal} in the league that week", "value": "{pts|pts}" }
+        }
+      ]
+    },
+    {
+      "id": "luck", "n": 15, "act": 5, "title": "Luck", "priority": "core", "data": "luck",
+      "track": { "title": "Ironic", "artist": "Alanis Morissette" },
+      "screens": [
+        { "type": "teaser", "headline": "Did the schedule hate you?" },
+        {
+          "type": "stat", "share": true,
+          "kicker": "Not really", "big": "{allPlay|record}", "label": "all-play record",
+          "body": "That's your record if you'd played every team every week. Your real one: {record|record}.",
+          "lines": [
+            "{pointsAgainst.value|pts} points against, the {pointsAgainst.rank|ordinal} most in the league.",
+            "{expectedWins|num:1} expected wins, {record.wins} real ones."
+          ],
+          "variants": { "unlucky": { "kicker": "Yes. Yes it did." }, "lucky": { "kicker": "Hate you? It carried you." } }
+        }
+      ]
+    },
+    {
+      "id": "rivals", "n": 16, "act": 5, "title": "Rivals", "priority": "core", "data": "rivals",
+      "track": { "title": "Seven Nation Army", "artist": "The White Stripes" },
+      "screens": [
+        { "type": "teaser", "headline": "Every season has a villain." },
+        {
+          "type": "stat", "share": true, "if": "nemesis",
+          "kicker": "Your nemesis", "big": "{nemesis.opponent.teamName}", "label": [{ "if": "nemesis.opponent.username != nemesis.opponent.teamName", "text": "{nemesis.opponent.username}" }],
+          "body": "{nemesis|record} against them. They outscored you by {nemesis.diff|abs|pts}."
+        },
+        {
+          "type": "stat", "share": true, "if": "favoriteVictim",
+          "kicker": "Your favorite victim", "big": "{favoriteVictim.opponent.teamName}", "label": [{ "if": "favoriteVictim.opponent.username != favoriteVictim.opponent.teamName", "text": "{favoriteVictim.opponent.username}" }],
+          "body": "{favoriteVictim|record} against them. You outscored them by {favoriteVictim.diff|abs|pts}."
+        },
+        {
+          "type": "stat", "share": true, "if": "narrowestWin || narrowestLoss",
+          "kicker": "Photo finishes",
+          "lines": [
+            { "if": "narrowestWin", "text": "Narrowest win: {narrowestWin.pts|pts} to {narrowestWin.oppPts|pts} over {narrowestWin.opponent.teamName} in week {narrowestWin.week}." },
+            { "if": "narrowestLoss", "text": "Narrowest loss: {narrowestLoss.pts|pts} to {narrowestLoss.oppPts|pts} against {narrowestLoss.opponent.teamName} in week {narrowestLoss.week}." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "finalStanding", "n": 17, "act": 5, "title": "Final standing", "priority": "core", "data": "finalStanding",
+      "track": [
+        { "if": "bracket == 'playoffs'", "title": "The Best", "artist": "Tina Turner" },
+        { "title": "Mad World", "artist": "Gary Jules" }
+      ],
+      "screens": [
+        { "type": "teaser", "headline": "Then came December." },
+        {
+          "type": "bracket", "each": "path",
+          "kicker": "{roundName}", "meta": "Week {weeks.0} vs {opponent.teamName}",
+          "big": "{pts|pts}–{oppPts|pts}",
+          "label": [
+            { "if": "result == 'W'", "text": "Win" },
+            { "if": "result == 'L'", "text": "Loss" },
+            { "text": "Tie" }
+          ],
+          "body": [
+            { "if": "side == 'losers' && placesAtStake == null && advanced", "text": "In the toilet bowl, losing means you keep playing." },
+            { "if": "side == 'winners' && placesAtStake == null && advanced", "text": "On to the next round." }
+          ]
+        },
+        {
+          "type": "stat", "share": true,
+          "kicker": "Final place", "big": "{place|ordinal}", "label": "of {of}",
+          "body": "{regularSeasonRank|ordinal} after the regular season.",
+          "variants": {
+            "champion": { "kicker": "Champion", "body": "{regularSeasonRank|ordinal} after the regular season, first when it counted." },
+            "playoffs": { "body": "{regularSeasonRank|ordinal} after the regular season, then the playoffs." },
+            "toilet-bowl": { "body": "{regularSeasonRank|ordinal} after the regular season, then the toilet bowl." },
+            "last": { "body": "{regularSeasonRank|ordinal} after the regular season. The trophy nobody wants is yours." }
+          }
+        }
+      ]
+    },
+    {
+      "id": "playerCards", "n": 19, "act": 6, "title": "Player card pack", "priority": "core", "data": "playerCards",
+      "track": { "title": "Thunderstruck", "artist": "AC/DC" },
+      "if": "cards.length",
+      "screens": [
+        { "type": "teaser", "headline": "{playersSuitedUp} players suited up.", "subline": "Your top {cards.length} are in this pack." },
+        { "type": "pack", "hint": "Swipe to open", "headline": "Your top players", "meta": "{league.season} · Card pack · No. 1–{cards.length}" },
+        {
+          "type": "card", "each": "cards", "reverse": true, "share": "$last", "hint": "Tap to flip",
+          "kicker": "#{rank}", "headline": "{name}", "meta": "{position} · {nflTeam|or:FA}", "image": "{pid|headshot}",
+          "big": "{pts|pts}", "label": "points in your lineup",
+          "stats": ["{starts|count:start}", "{ppg|num:1} per game", "{positionRank.rank|ordinal} of {positionRank.of} {position}s"],
+          "back": {
+            "lines": [
+              { "if": "bestGame.opponent", "text": "Best game: {bestGame.pts|pts} in week {bestGame.week} vs {bestGame.opponent}" },
+              { "if": "bestGame && !bestGame.opponent", "text": "Best game: {bestGame.pts|pts} in week {bestGame.week}" },
+              { "if": "acquired.how == 'draft'", "text": "Drafted at {acquired.pick.label}" },
+              { "if": "acquired.how == 'waiver'", "text": "Waiver claim, week {acquired.week}, {acquired.bid|money}" },
+              { "if": "acquired.how == 'free_agent'", "text": "Free agent, week {acquired.week}" },
+              { "if": "acquired.how == 'trade'", "text": "Traded for in week {acquired.week}" },
+              { "if": "share", "text": "{share|pct} of your points" }
+            ]
+          }
+        },
+        {
+          "type": "list", "share": true, "heading": "Your top {cards.length}",
+          "items": "cards",
+          "item": { "title": "{name}", "meta": "{position} · {nflTeam|or:FA}", "value": "{pts|pts}", "image": "{pid|headshot}" }
+        }
+      ]
+    },
+    {
+      "id": "recap", "n": 22, "act": 6, "title": "Recap cards", "priority": "core", "data": "recap",
+      "track": { "title": "Don't Stop Me Now", "artist": "Queen" },
+      "screens": [
+        { "type": "teaser", "headline": "What a season!", "subline": "Look at everything you did." },
+        {
+          "type": "carousel", "share": true, "hint": "Swipe for more",
+          "items": [
+            {
+              "id": "numbers", "share": true, "title": "Your season in numbers",
+              "stats": [
+                "Record: {numbers.record|record}",
+                "Points for: {numbers.pointsFor|pts} ({numbers.pointsRank|ordinal})",
+                "Lineup efficiency: {numbers.efficiency|num:1}%",
+                "Final place: {numbers.finalPlace|ordinal}"
+              ],
+              "lines": ["Top players: {numbers.topPlayers|list}"]
+            },
+            {
+              "id": "moments", "share": true, "title": "Your top moments",
+              "stats": [
+                { "if": "moments.topPlayer", "text": "Top player: {moments.topPlayer.name}, {moments.topPlayer.pts|pts}" },
+                { "if": "moments.biggestGame", "text": "Biggest game: {moments.biggestGame.name}, {moments.biggestGame.pts|pts} in week {moments.biggestGame.week}" },
+                "Best week: {moments.bestWeek.pts|pts} in week {moments.bestWeek.week}",
+                { "if": "moments.bestPickup", "text": "Best pickup: {moments.bestPickup.name}" },
+                { "if": "moments.narrowestWin", "text": "Narrowest win: by {moments.narrowestWin.margin|pts} over {moments.narrowestWin.opponent.teamName}" }
+              ]
+            },
+            {
+              "id": "identity", "share": true, "title": "Your manager identity",
+              "stats": ["Job: {identity.job}", { "if": "identity.mvp", "text": "MVP: {identity.mvp}" }, "Final place: {identity.place|ordinal}"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "awards", "n": 23, "act": 6, "title": "League awards", "priority": "core", "data": "awards",
+      "track": { "title": "We Are the Champions", "artist": "Queen" },
+      "screens": [
+        { "type": "teaser", "headline": "The whole league, one stage.", "subline": "{league.name} {league.season}: the awards." },
+        {
+          "type": "carousel", "share": true, "hint": "Swipe through the awards",
+          "items": [
+            {
+              "id": "champion", "share": true, "kicker": "Champion", "title": "{champion.teamName}", "meta": [{ "if": "champion.username != champion.teamName", "text": "{champion.username}" }],
+              "body": "{champion.record|record} in the regular season.",
+              "lines": [
+                { "if": "champion.final", "text": "Beat {champion.final.opponent.teamName} {champion.final.pts|pts} to {champion.final.oppPts|pts} in the final." },
+                { "if": "champion.rosterId == me.rosterId", "text": "That's you." }
+              ]
+            },
+            {
+              "id": "lastPlace", "share": true, "kicker": "Last place", "title": "{lastPlace.teamName}", "meta": [{ "if": "lastPlace.username != lastPlace.teamName", "text": "{lastPlace.username}" }],
+              "body": "{lastPlace.record|record} in the regular season.",
+              "lines": [
+                { "if": "lastPlace.final", "text": "Lost the toilet bowl final to {lastPlace.final.opponent.teamName}, {lastPlace.final.pts|pts} to {lastPlace.final.oppPts|pts}." },
+                { "if": "lastPlace.rosterId == me.rosterId", "text": "That's you." }
+              ]
+            },
+            {
+              "id": "highestWeek", "share": true, "kicker": "Highest week", "title": "{highestWeek.teamName}", "meta": [{ "if": "highestWeek.username != highestWeek.teamName", "text": "{highestWeek.username}" }],
+              "body": "{highestWeek.pts|pts} points in week {highestWeek.week}.",
+              "lines": [{ "if": "highestWeek.rosterId == me.rosterId", "text": "That's you." }]
+            },
+            {
+              "id": "biggestBlowout", "share": true, "if": "biggestBlowout", "kicker": "Biggest blowout", "title": "{biggestBlowout.winner.teamName}",
+              "meta": "over {biggestBlowout.loser.teamName}",
+              "body": "{biggestBlowout.winnerPts|pts} to {biggestBlowout.loserPts|pts} in week {biggestBlowout.week}: a {biggestBlowout.margin|pts}-point beating."
+            },
+            {
+              "id": "benchKing", "share": true, "kicker": "Bench king", "title": "{benchKing.teamName}", "meta": [{ "if": "benchKing.username != benchKing.teamName", "text": "{benchKing.username}" }],
+              "body": "{benchKing.points|pts} points left on the bench.",
+              "lines": [{ "if": "benchKing.rosterId == me.rosterId", "text": "That's you." }]
+            },
+            {
+              "id": "unluckiest", "share": true, "kicker": "Unluckiest", "title": "{unluckiest.teamName}", "meta": [{ "if": "unluckiest.username != unluckiest.teamName", "text": "{unluckiest.username}" }],
+              "body": "{unluckiest.wins} wins, {unluckiest.expectedWins|num:1} expected. {unluckiest.pointsAgainst|pts} points against.",
+              "lines": [{ "if": "unluckiest.rosterId == me.rosterId", "text": "That's you." }]
+            },
+            {
+              "id": "mostInjured", "share": true, "kicker": "Most injured", "title": "{mostInjured.teamName}", "meta": [{ "if": "mostInjured.username != mostInjured.teamName", "text": "{mostInjured.username}" }],
+              "body": "{mostInjured.gamesMissed} games missed, about {mostInjured.pointsLost|int} points lost.",
+              "lines": [
+                { "if": "mostInjured.worst", "text": "{mostInjured.worst.name} alone missed {mostInjured.worst.gamesMissed}." },
+                { "if": "mostInjured.rosterId == me.rosterId", "text": "That's you." }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "list", "share": true, "heading": "Final standings", "limit": 5,
+          "items": "finalStandings",
+          "item": {
+            "title": "{teamName}", "value": "{place|ordinal}", "highlight": "rosterId == me.rosterId",
+            "meta": [{ "if": "username != teamName", "text": "{username} · {record|record}" }, { "text": "{record|record}" }]
+          },
+          "fullList": {
+            "title": "Final standings", "items": "finalStandings",
+            "item": {
+              "title": "{teamName}", "value": "{place|ordinal}", "highlight": "rosterId == me.rosterId",
+              "meta": [
+                { "if": "username != teamName", "text": "{username} · {record|record}, {regularSeasonRank|ordinal} after the regular season" },
+                { "text": "{record|record}, {regularSeasonRank|ordinal} after the regular season" }
+              ]
+            }
+          }
+        },
+        { "type": "end", "duration": 0, "headline": "That's a wrap.", "subline": "See you next season, {me.username}." }
+      ]
+    }
+  ]
+}

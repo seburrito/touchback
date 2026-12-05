@@ -171,13 +171,25 @@ export function computeWrap(season, rid) {
         best: bestPickup && { ...bestPickup, perDollar: bestPickup.bid ? round1(bestPickup.startedPts / bestPickup.bid) : null },
         top5: (skillPickups.length >= 5 ? skillPickups : pickups).slice(0, 5),
         full: pickups,
-        lostBids: [...a.moves.failedBids].sort((x, y) => (y.scoredForThem ?? 0) - (x.scoredForThem ?? 0)),
+        // Bids another manager won. Claims that failed for other reasons
+        // (roster limits, your own earlier claim) only count in failedClaims.
+        lostBids: a.moves.failedBids.filter((b) => b.wentTo != null).sort((x, y) => (y.scoredForThem ?? 0) - (x.scoredForThem ?? 0)),
+        failedClaims: a.moves.failedBids.length,
         variant: pickupsRank.tier,
       }
     : { available: false, variant: 'none', pickups: 0, faabSpent: a.moves.faabUsed, faabBudget: league.waiverBudget };
 
   // ---- 12 Trades (nice to have) --------------------------------------------------------------------
-  const trades = a.moves.trades.length ? { count: a.moves.trades.length, list: a.moves.trades } : { available: false, variant: 'none', count: 0 };
+  const trades = a.moves.trades.length
+    ? {
+        count: a.moves.trades.length,
+        list: a.moves.trades.map((t) => ({
+          ...t,
+          mine: t.sides.find((s) => s.rosterId === rid),
+          others: t.sides.filter((s) => s.rosterId !== rid),
+        })),
+      }
+    : { available: false, variant: 'none', count: 0 };
 
   // ---- 13 Roster evolution ----------------------------------------------------------------------------
   const drafted = new Set(a.draft.picks.map((p) => p.pid));
@@ -255,6 +267,7 @@ export function computeWrap(season, rid) {
         weeks: g.weeks,
         placement: g.placement,
         placesAtStake: g.placesAtStake ?? null,
+        roundName: g.roundName,
         opponent: teamRef(opp),
         pts,
         oppPts,
@@ -425,6 +438,7 @@ function performanceCard(season, L, a, x, rank, teamRef) {
             round: game.bracketGame.round,
             rounds: game.bracketGame.rounds,
             placesAtStake: game.bracketGame.placesAtStake ?? null,
+            roundName: game.bracketGame.roundName,
           }
         : null,
     },
