@@ -6,6 +6,7 @@
 
 import { sleeperAvatarUrl } from '../data/sleeper.js';
 import { equalizer, h, icon, img } from './dom.js';
+import { playScreen, reducedMotion, wipe } from './motion.js';
 import { renderScreen } from './screens.js';
 import { canvasToBlob, drawShareImage, shareOrDownload } from './share.js';
 
@@ -20,6 +21,7 @@ export function createPlayer(phone, { story, wrap, sound, startAt = 0, onExit, o
   let view = null; // the rendered current screen
   let sheetOpen = false;
   let destroyed = false;
+  let endWipe = null; // the running chapter wipe, if any
 
   // ---- Frame -------------------------------------------------------------------
   const fills = chapters.map(() => h('i.seg__fill'));
@@ -67,8 +69,9 @@ export function createPlayer(phone, { story, wrap, sound, startAt = 0, onExit, o
   );
   const toastEl = h('div.toast', { role: 'status' });
 
-  // Behind the screens: the look's grain, glows and motifs.
-  const atmos = h('div.atmos', { 'aria-hidden': 'true' });
+  // Behind the screens: the look's grain, glows and motifs, and a beam of
+  // light that sweeps across now and then.
+  const atmos = h('div.atmos', { 'aria-hidden': 'true' }, h('i.atmos__beam'));
 
   phone.replaceChildren(atmos, progress, topbar, host, bottombar, sheet, toastEl);
   phone.classList.add('phone--story');
@@ -90,11 +93,22 @@ export function createPlayer(phone, { story, wrap, sound, startAt = 0, onExit, o
     i = Math.max(0, Math.min(screens.length - 1, i));
     closeSheet();
     view?.onHide?.();
-    index = i;
+    endWipe?.();
+    endWipe = null;
     const screen = screens[i];
     const chapter = chapters[screen.chapterIndex];
+    // A new chapter (or the story's start) wipes the old screen away; the
+    // new one is live underneath straight away.
+    const newChapter = index < 0 || screens[index].chapterIndex !== screen.chapterIndex;
+    const wiping = newChapter && !reducedMotion();
+    if (wiping) {
+      const { accent, kind } = phone.dataset;
+      endWipe = wipe(bottombar, view?.el, { accent, kind, back: dir < 0 });
+    }
+    index = i;
     view = renderScreen(screen, ctx);
     view.el.classList.add(dir < 0 ? 'enter-back' : 'enter');
+    if (wiping) view.el.classList.add('enter--wipe');
     host.replaceChildren(view.el);
     view.onShow?.();
 
@@ -114,6 +128,7 @@ export function createPlayer(phone, { story, wrap, sound, startAt = 0, onExit, o
     listBtn.hidden = !screen.fullList;
     nextBtn.hidden = i === screens.length - 1;
     paintProgress();
+    playScreen(view.el, dir);
     preload(i + 1);
     preload(i + 2);
     onScreen?.(screen, i);

@@ -163,7 +163,7 @@ Our own:
 - **Colors:** not Spotify's lilac, lime and coral. A deep navy base and one color per chapter: blue for the frame and the season's shape, red for drama and pain, green for turf and points, gold for prizes and deals, chalk white for the neutral chapters.
 - **Type:** Barlow Condensed in black italic caps for headlines, names and big numbers (big numbers sit on a hard drop shadow, like a scorebug), Barlow for body text. Both are self-hosted under the SIL Open Font License.
 - **Collectibles:** foil player cards, ticket stubs, playbook pages, a jersey with your number, the trophy
-- **Motion (later):** TV-broadcast wipes between chapters, scoreboard counters for numbers, chalk lines that draw themselves
+- **Motion:** a TV-broadcast wipe in the new chapter's color between chapters, screens that build up like broadcast graphics (chips wipe in, rows slide in like lower-thirds, lines draw themselves), scoreboard counters for the numbers, and a beam of light crossing the background now and then. A tap never waits for an animation, and the reduced-motion setting shows every screen in its end state.
 
 ## Video and music
 

@@ -67,31 +67,31 @@
 }
 
 /* Chapter colors. */
-.phone[data-accent='blue'] {
+[data-accent='blue'] {
   --accent: #6b95ff;
   --glow: #2f6bff;
   --on-glow: #ffffff;
 }
 
-.phone[data-accent='red'] {
+[data-accent='red'] {
   --accent: #ff4d5e;
   --glow: #ff3347;
   --on-glow: #ffffff;
 }
 
-.phone[data-accent='green'] {
+[data-accent='green'] {
   --accent: #3ee08a;
   --glow: #18b864;
   --on-glow: #04140b;
 }
 
-.phone[data-accent='gold'] {
+[data-accent='gold'] {
   --accent: #ffcc33;
   --glow: #f2a900;
   --on-glow: #1a1000;
 }
 
-.phone[data-accent='chalk'] {
+[data-accent='chalk'] {
   --accent: #ffffff;
   --glow: #8aa0d8;
   --on-glow: #070b18;
@@ -405,6 +405,7 @@ input {
 
 .screen-host {
   position: absolute;
+  z-index: 1;
   inset: 0;
 }
 
@@ -481,7 +482,8 @@ input {
   opacity: 0.35;
 }
 
-.phone[data-kind='teaser'] .atmos::after {
+.phone[data-kind='teaser'] > .atmos::after,
+.wipe__old[data-kind='teaser'] > .atmos::after {
   opacity: 0.9;
   height: 70cqw;
 }
@@ -508,12 +510,17 @@ input {
   }
 }
 
+/* Reduced motion: everything lands in its end state at once (the motion
+   itself is in the Motion section at the end). */
 @media (prefers-reduced-motion: reduce) {
-  .enter,
-  .enter-back,
-  .sheet,
-  .hint--pulse {
-    animation: none !important;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
   }
 }
 
@@ -792,9 +799,21 @@ img.broken {
 }
 
 .grid__cell {
+  position: relative;
   min-width: 0;
-  padding-top: 1.6cqw;
-  border-top: 0.6cqw solid var(--glow);
+  padding-top: 2.2cqw;
+}
+
+/* The line above each fact draws itself in (see Motion). */
+.grid__cell::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 0.6cqw;
+  background: var(--glow);
+  transform-origin: left;
 }
 
 .grid dt {
@@ -816,7 +835,7 @@ img.broken {
   overflow-wrap: anywhere;
 }
 
-/* One bar split into shares. Grays until the look-and-feel stage. */
+/* One bar split into shares, in shades of the chapter color. */
 
 .bar {
   width: 100%;
@@ -835,6 +854,7 @@ img.broken {
   display: block;
   flex: 1 1 0;
   min-width: 1cqw;
+  transform-origin: left;
 }
 
 .bar__part--0 {
@@ -2154,4 +2174,387 @@ img.broken {
 :focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
+}
+
+/* ---- Motion -----------------------------------------------------------------
+
+   A new chapter: the wipe (motion.js) sweeps the old screen away with a
+   slanted band in the new chapter's color, like a TV graphic. Then every
+   screen builds up like a broadcast graphic: chips wipe in, type rises in
+   order, rows slide in like lower-thirds, lines draw themselves and numbers
+   count up (motion.js). --base holds a screen's entrance until the wipe has
+   passed. Going back skips the build-up; reduced motion skips all of it. */
+
+@property --wipe {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: -30%;
+}
+
+.wipe {
+  --slope: 20%;
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+  animation: wipe 0.75s cubic-bezier(0.75, 0, 0.25, 1) both;
+}
+
+.wipe--back {
+  animation-name: wipe-back;
+}
+
+@keyframes wipe {
+  from {
+    --wipe: -30%;
+  }
+  to {
+    --wipe: 130%;
+  }
+}
+
+@keyframes wipe-back {
+  from {
+    --wipe: 110%;
+  }
+  to {
+    --wipe: -50%;
+  }
+}
+
+.wipe > * {
+  position: absolute;
+  inset: 0;
+}
+
+/* The old screen: still showing ahead of the edge. */
+.wipe__old {
+  overflow: hidden;
+  color: var(--accent);
+  clip-path: polygon(calc(var(--wipe) + var(--slope)) 0, 100% 0, 100% 100%, var(--wipe) 100%);
+}
+
+/* Behind the edge: a white line, the color band, a thinner stripe. */
+.wipe__edge {
+  background: var(--ink);
+  clip-path: polygon(calc(var(--wipe) + var(--slope) - 1%) 0, calc(var(--wipe) + var(--slope)) 0, var(--wipe) 100%, calc(var(--wipe) - 1%) 100%);
+}
+
+.wipe__band {
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--glow) 80%, #fff), var(--glow));
+  clip-path: polygon(calc(var(--wipe) + var(--slope) - 16%) 0, calc(var(--wipe) + var(--slope)) 0, var(--wipe) 100%, calc(var(--wipe) - 16%) 100%);
+}
+
+.wipe__trail {
+  background: var(--glow);
+  opacity: 0.6;
+  clip-path: polygon(calc(var(--wipe) + var(--slope) - 22%) 0, calc(var(--wipe) + var(--slope) - 19%) 0, calc(var(--wipe) - 19%) 100%, calc(var(--wipe) - 22%) 100%);
+}
+
+.wipe--back .wipe__old {
+  clip-path: polygon(0 0, calc(var(--wipe) + var(--slope)) 0, var(--wipe) 100%, 0 100%);
+}
+
+.wipe--back .wipe__edge {
+  clip-path: polygon(calc(var(--wipe) + var(--slope)) 0, calc(var(--wipe) + var(--slope) + 1%) 0, calc(var(--wipe) + 1%) 100%, var(--wipe) 100%);
+}
+
+.wipe--back .wipe__band {
+  clip-path: polygon(calc(var(--wipe) + var(--slope)) 0, calc(var(--wipe) + var(--slope) + 16%) 0, calc(var(--wipe) + 16%) 100%, var(--wipe) 100%);
+}
+
+.wipe--back .wipe__trail {
+  clip-path: polygon(calc(var(--wipe) + var(--slope) + 19%) 0, calc(var(--wipe) + var(--slope) + 22%) 0, calc(var(--wipe) + 22%) 100%, calc(var(--wipe) + 19%) 100%);
+}
+
+/* A beam of light crossing the background now and then. */
+.atmos__beam {
+  display: none;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(112deg, transparent 40%, rgba(255, 255, 255, 0.04) 47%, rgba(255, 255, 255, 0.07) 50%, rgba(255, 255, 255, 0.04) 53%, transparent 60%);
+  translate: -100% 0;
+}
+
+/* Build-up order: each child of a stack, then the parts inside it. */
+.stack > :nth-child(2),
+.card-intro > :nth-child(2),
+.rows > :nth-child(2),
+.grid > :nth-child(2),
+.bar__part--1 {
+  --i: 1;
+}
+
+.stack > :nth-child(3),
+.card-intro > :nth-child(3),
+.rows > :nth-child(3),
+.grid > :nth-child(3),
+.bar__part--2 {
+  --i: 2;
+}
+
+.stack > :nth-child(4),
+.rows > :nth-child(4),
+.grid > :nth-child(4),
+.bar__part--3 {
+  --i: 3;
+}
+
+.stack > :nth-child(5),
+.rows > :nth-child(5),
+.grid > :nth-child(5) {
+  --i: 4;
+}
+
+.stack > :nth-child(6),
+.rows > :nth-child(6),
+.grid > :nth-child(6) {
+  --i: 5;
+}
+
+.stack > :nth-child(7),
+.rows > :nth-child(7) {
+  --i: 6;
+}
+
+.stack > :nth-child(8),
+.rows > :nth-child(8) {
+  --i: 7;
+}
+
+.rows > :nth-child(n + 9) {
+  --i: 8;
+}
+
+.collage__2,
+.collage__3 {
+  --i: 1;
+}
+
+.collage__4,
+.collage__5 {
+  --i: 2;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .atmos__beam {
+    display: block;
+    animation: beam 12s ease-in-out 3s infinite;
+  }
+
+  @keyframes beam {
+    0% {
+      translate: -100% 0;
+    }
+    22%,
+    100% {
+      translate: 100% 0;
+    }
+  }
+
+  /* A teaser's big slab shrinks back as the payoff comes in. */
+  .atmos::after {
+    transition:
+      height 0.7s cubic-bezier(0.2, 0.8, 0.2, 1),
+      opacity 0.7s;
+  }
+
+  .enter {
+    --base: 0s;
+  }
+
+  .enter.enter--wipe {
+    --base: 0.32s;
+    animation: none;
+  }
+
+  .enter :is(.stack, .card-intro) > *,
+  .enter .crate__hint,
+  .enter .crate,
+  .enter .tabs,
+  .enter .dots,
+  .enter .note {
+    animation: rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation-delay: calc(var(--base) + var(--i, 0) * 80ms);
+  }
+
+  /* Chips wipe in from the left. */
+  .enter .stack > .kicker {
+    animation-name: chip;
+    animation-duration: 0.45s;
+  }
+
+  /* Big numbers and ranks land with a little bounce, then count. */
+  .enter :is(.stack, .card-intro) > :is(.big, .rank) {
+    animation-name: land;
+    animation-duration: 0.6s;
+    animation-timing-function: cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+
+  /* Rows slide in like lower-thirds, one after another. */
+  .enter .stack > .rows,
+  .enter .stack > .collage,
+  .enter .stack > .pair,
+  .enter .stack > .pairs {
+    animation: none;
+  }
+
+  .enter .rows > .row {
+    animation: slide 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation-delay: calc(var(--base) + 0.3s + var(--i, 0) * 70ms);
+  }
+
+  .enter .collage > .face {
+    animation: land 0.55s cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
+    animation-delay: calc(var(--base) + 0.15s + var(--i, 0) * 90ms);
+  }
+
+  /* Lines draw themselves. */
+  .enter .grid__cell::before,
+  .enter .bar__part {
+    animation: draw 0.6s cubic-bezier(0.6, 0, 0.2, 1) backwards;
+    animation-delay: calc(var(--base) + 0.35s + var(--i, 0) * 90ms);
+  }
+
+  /* Head to head: the two sides come in from their own edges, then the
+     link between them draws. --i is the pair's place in the stack. */
+  .enter .pair .side:first-child {
+    animation: from-left 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation-delay: calc(var(--base) + var(--i, 0) * 100ms);
+  }
+
+  .enter .pair .side:last-child {
+    animation: from-right 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation-delay: calc(var(--base) + 0.1s + var(--i, 0) * 100ms);
+  }
+
+  .enter .pair__link {
+    animation: draw 0.5s cubic-bezier(0.6, 0, 0.2, 1) backwards;
+    animation-delay: calc(var(--base) + 0.35s + var(--i, 0) * 100ms);
+  }
+
+  /* Countdown photos push in slowly. */
+  .enter .bleed__img {
+    animation: push 1.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation-delay: var(--base);
+  }
+
+  /* A player card is dealt onto the pile. */
+  .enter .pile {
+    animation: deal 0.65s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation-delay: calc(var(--base) + 0.2s);
+  }
+
+  .enter .pack:not(.pack--peek) {
+    animation: land 0.6s cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
+    animation-delay: calc(var(--base) + 0.1s);
+  }
+
+  .enter .pack--peek {
+    animation: peek 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation-delay: calc(var(--base) + 0.35s);
+  }
+
+  .enter .carousel {
+    animation: from-right 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation-delay: calc(var(--base) + 0.1s);
+  }
+
+  .enter .actions > * {
+    animation: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation-delay: calc(var(--base) + 0.3s + var(--n, 0) * 80ms);
+  }
+
+  .actions > :nth-child(2) {
+    --n: 1;
+  }
+
+  .actions > :nth-child(3) {
+    --n: 2;
+  }
+
+  .enter .hint:not(.hint--pulse) {
+    animation: fade 0.6s backwards;
+    animation-delay: calc(var(--base) + 0.7s);
+  }
+
+  .enter .hint--pulse {
+    animation:
+      fade 0.6s backwards calc(var(--base) + 0.7s),
+      pulse 1.6s ease-in-out calc(var(--base) + 1.3s) infinite;
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 6cqw;
+    }
+  }
+
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes chip {
+    from {
+      clip-path: polygon(2.2cqw 0, 2.2cqw 0, 0 100%, 0 100%);
+    }
+  }
+
+  @keyframes land {
+    from {
+      opacity: 0;
+      scale: 0.7;
+    }
+  }
+
+  @keyframes slide {
+    from {
+      opacity: 0;
+      translate: -12cqw 0;
+    }
+  }
+
+  @keyframes draw {
+    from {
+      scale: 0 1;
+    }
+  }
+
+  @keyframes from-left {
+    from {
+      opacity: 0;
+      translate: -20cqw 0;
+    }
+  }
+
+  @keyframes from-right {
+    from {
+      opacity: 0;
+      translate: 20cqw 0;
+    }
+  }
+
+  @keyframes push {
+    from {
+      opacity: 0;
+      scale: 1.18;
+    }
+  }
+
+  @keyframes deal {
+    from {
+      opacity: 0;
+      translate: 0 -14cqw;
+      rotate: -5deg;
+    }
+  }
+
+  @keyframes peek {
+    from {
+      translate: 0 40cqw;
+    }
+  }
 }

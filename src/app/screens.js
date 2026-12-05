@@ -1,7 +1,7 @@
 // Chapter screens: one renderer per screen type. Each borrows its structure
 // and interaction from a Spotify Wrapped screen (named on each renderer;
-// see img/spotify-wrapped-example). Colors and type live in app.css;
-// motion comes later.
+// see img/spotify-wrapped-example). Colors, type and entrances live in
+// app.css; the chapter wipe and the counters in motion.js.
 //
 // Contract: render(screen, ctx) → { el, shareData?, step? }.
 // step(dir, source) runs before the story moves on (source: 'tap', 'swipe',
@@ -9,6 +9,7 @@
 // to reveal the next bracket round or move a carousel with the arrow keys.
 
 import { h, img } from './dom.js';
+import { reducedMotion } from './motion.js';
 
 const has = (v) => v != null && v !== '' && !(Array.isArray(v) && !v.length);
 const text = (tag, v) => (has(v) ? h(tag, {}, v) : null);
@@ -142,8 +143,6 @@ const shareOf = (s, extra = {}) => ({
     .map(plain),
   ...extra,
 });
-
-const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---- Teasers and single facts ---------------------------------------------------
 
@@ -349,7 +348,7 @@ function pack(s, ctx) {
     if (opened) return;
     opened = true;
     el.classList.add('pack--open');
-    setTimeout(() => ctx.next(), REDUCED ? 0 : 700);
+    setTimeout(() => ctx.next(), reducedMotion() ? 0 : 700);
   };
   el.addEventListener('pointerup', open);
   el.addEventListener('click', (e) => e.detail === 0 && open()); // keyboard
@@ -449,7 +448,7 @@ function carousel(s, ctx) {
   });
   const goTo = (i) => {
     const el = slides()[i];
-    if (el) track.scrollTo({ left: el.offsetLeft - (track.clientWidth - el.offsetWidth) / 2, behavior: REDUCED ? 'auto' : 'smooth' });
+    if (el) track.scrollTo({ left: el.offsetLeft - (track.clientWidth - el.offsetWidth) / 2, behavior: reducedMotion() ? 'auto' : 'smooth' });
   };
   setDot();
   return {
@@ -493,7 +492,7 @@ function compare(s) {
   const paint = () => tabs.forEach((t, i) => t.setAttribute('aria-selected', String(i === at)));
   const go = (i) => {
     at = i;
-    track.scrollTo({ left: i * track.clientWidth, behavior: REDUCED ? 'auto' : 'smooth' });
+    track.scrollTo({ left: i * track.clientWidth, behavior: reducedMotion() ? 'auto' : 'smooth' });
     paint();
   };
   track.addEventListener('scroll', () => {
