@@ -1,6 +1,6 @@
 # Spotify Wrapped 2026 – screen reference
 
-Text description of the 49 screenshots in this folder (IMG_0014 to IMG_0062, in story order). Each screenshot shows the end state of a screen; animations and videos played before it. The original copy is German; it is given here in English. Use this file when the images can't be loaded. How these screens map to our chapters: see the Chapters table in `PLAN.md`.
+Text description of the 49 screenshots in this folder (IMG_0014 to IMG_0062, in story order). Each screenshot shows the end state of a screen; animations and videos played before it. The original copy is German; it is given here in English. This file is a companion to the images, not a replacement: look at the screenshots themselves for the feel, and use this file for the translated copy and to find the right screen. How these screens map to our chapters: see the Chapters table in `PLAN.md`.
 
 ## Frame on every screen
 
