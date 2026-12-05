@@ -2,7 +2,7 @@
 
 Your fantasy football season as a tap-through story. Enter your Sleeper username, pick a finished league and relive your biggest games, bench blunders, waiver steals and playoff (or toilet-bowl) run, ending with the league awards.
 
-**Status:** stages 1 to 3 of version 1 are done: data and stats, the story engine and screen frame, and the Core chapters with their layouts and interactions (crate, card pack, bracket reveal, compare, carousels), plainly styled. The look and feel comes next, then music, highlight clips and stadium videos. The full plan is in [PLAN.md](PLAN.md); reference screenshots of Spotify Wrapped 2026 (look at the images, not just the descriptions) are in [img/spotify-wrapped-example](img/spotify-wrapped-example).
+**Status:** stages 1 to 4 of version 1 are done: data and stats, the story engine and screen frame, the Core chapters with their layouts and interactions (crate, card pack, bracket reveal, compare, carousels), and the look (Prime time: a night-game TV broadcast, one color per chapter). Motion comes next, then music, highlight clips and stadium videos. The full plan is in [PLAN.md](PLAN.md); reference screenshots of Spotify Wrapped 2026 (look at the images, not just the descriptions) are in [img/spotify-wrapped-example](img/spotify-wrapped-example).
 
 Uses public data from the Sleeper API. Not affiliated with Sleeper, Spotify or the NFL.
 
@@ -45,7 +45,8 @@ Behind an HTTPS proxy, Node's built-in fetch needs `NODE_USE_ENV_PROXY=1`.
 - `src/data/` Sleeper client and the static NFL data
 - `src/stats/` the stats step: `season.js` builds the season model (lineups, games, brackets, who got which player how), `team.js` and `league.js` analyze every team, `wrap.js` turns that into one manager's chapters
 - `src/story/` the story: `story.json` holds every chapter's screens and copy, `engine.js` turns it and one Wrap into the list of screens. How to write it: [src/story/README.md](src/story/README.md)
-- `src/app/` the browser app: `main.js` routes between the start screen (`start.js`), loading (`load.js`) and the story player (`player.js`: progress bar, gestures, sheets); `screens.js` renders each screen type, `share.js` draws the 9:16 share image
+- `src/app/` the browser app: `main.js` routes between the start screen (`start.js`), loading (`load.js`) and the story player (`player.js`: progress bar, gestures, sheets); `screens.js` renders each screen type, `share.js` draws the 9:16 share image, `app.css` holds the look (color tokens, chapter colors, the broadcast background, every screen type)
+- `assets/fonts/` Barlow and Barlow Condensed, self-hosted (SIL Open Font License)
 - `src/format.js` number formats
 - `index.html` the page
 - `scripts/` the NFL data builder, the stats printer and a small static server

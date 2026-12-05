@@ -148,7 +148,7 @@ Every screen shares the same frame, so people learn the controls once.
 
 ## Look and feel
 
-The site keeps Wrapped's modern ingredients but gets its own football identity: a night game under floodlights instead of contour maps and sound waves. The final palette and fonts get decided in the design phase.
+The site keeps Wrapped's modern ingredients but gets its own football identity: a night game under floodlights instead of contour maps and sound waves. The chosen direction is Prime time: the story looks like a night game on TV, with a navy base, light streaks, scorebug chips and lower-third bars.
 
 Kept from Wrapped:
 
@@ -159,9 +159,9 @@ Kept from Wrapped:
 
 Our own:
 
-- **Motifs:** yard lines, hash marks, chalk play diagrams (X's, O's and arrows) and floodlight glare in place of Spotify's ripples
-- **Colors:** not Spotify's lilac, lime and coral. A starting point is a night-game black base with the NFL's blue and red, turf green, chalk white, and gold for trophies.
-- **Type:** a condensed, jersey-number-style face for numbers, plus a clean sans for body text
+- **Motifs:** hash marks down both edges, light streaks and fine scan lines like a broadcast picture, a slanted color slab like a lower-third wipe, slanted chips and buttons, and lower-third bars for list rows, in place of Spotify's ripples
+- **Colors:** not Spotify's lilac, lime and coral. A deep navy base and one color per chapter: blue for the frame and the season's shape, red for drama and pain, green for turf and points, gold for prizes and deals, chalk white for the neutral chapters.
+- **Type:** Barlow Condensed in black italic caps for headlines, names and big numbers (big numbers sit on a hard drop shadow, like a scorebug), Barlow for body text. Both are self-hosted under the SIL Open Font License.
 - **Collectibles:** foil player cards, ticket stubs, playbook pages, a jersey with your number, the trophy
 - **Motion (later):** TV-broadcast wipes between chapters, scoreboard counters for numbers, chalk lines that draw themselves
 
@@ -252,3 +252,4 @@ Folder layout in the `touchback` repo:
 - Screens never move on by themselves; each one waits for a tap, swipe or key.
 - Chapter 7 counts down your three biggest single-game performances, so the player card pack (19) stays the only season-long ranking of your players.
 - The story greets each manager by Sleeper username, not team name.
+- The look is Prime time (a night game on TV), picked over six other directions (Floodlights, Chalk talk, Jersey, Game program, Color rush and Blackout). Motion is its own step after the look.

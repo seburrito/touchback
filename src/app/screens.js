@@ -1,7 +1,7 @@
 // Chapter screens: one renderer per screen type. Each borrows its structure
 // and interaction from a Spotify Wrapped screen (named on each renderer;
-// see img/spotify-wrapped-example). Colors, type and motion come with the
-// look-and-feel stage.
+// see img/spotify-wrapped-example). Colors and type live in app.css;
+// motion comes later.
 //
 // Contract: render(screen, ctx) → { el, shareData?, step? }.
 // step(dir, source) runs before the story moves on (source: 'tap', 'swipe',
@@ -13,22 +13,46 @@ import { h, img } from './dom.js';
 const has = (v) => v != null && v !== '' && !(Array.isArray(v) && !v.length);
 const text = (tag, v) => (has(v) ? h(tag, {}, v) : null);
 
+// Advance widths in em of the display face (Barlow Condensed Black Italic,
+// caps) where they differ from the usual 0.47. Measured in Chromium.
+const GLYPH = {
+  1: 0.29, ',': 0.23, '.': 0.24, ' ': 0.19, I: 0.23, "'": 0.2, ':': 0.31, '!': 0.29,
+  '-': 0.33, '–': 0.37, '(': 0.36, ')': 0.36, '%': 0.73, '#': 0.61, '≈': 0.55, M: 0.55, W: 0.7,
+};
+const ems = (s) => [...s.toUpperCase()].reduce((w, ch) => w + (GLYPH[ch] ?? 0.47), 0) + 0.06;
+
+// The widest word in em. Display type never breaks inside a word, so the
+// CSS shrinks it until that word fits: min(size, room / var(--word)).
+// "Lenzleckererluemmel" is one word.
+const word = (v) => ({ '--word': Math.max(1, ...plain(String(v)).split(/\s+/).map(ems)).toFixed(2) });
+
+// Hyphenated words stay on one line ("Smith-Njigba", not "Smith- / Njigba").
+// They always fit: the type shrinks to the widest word.
+const keep = (t) => t.split(/(\S+-\S+)/g).map((p, i) => (i % 2 ? h('span.nobr', {}, p) : p));
+
 // Copy marks key numbers as **bold**. Rendered as text nodes, never HTML.
 function rich(tag, v) {
   if (!has(v)) return null;
   const parts = String(v).split(/\*\*(.+?)\*\*/g);
-  return h(tag, {}, parts.map((p, i) => (i % 2 ? h('strong', {}, p) : p)));
+  return h(tag, { style: word(v) }, parts.map((p, i) => (i % 2 ? h('strong', {}, keep(p)) : keep(p))));
 }
 
 export const plain = (v) => (v == null ? v : String(v).replace(/\*\*(.+?)\*\*/g, '$1'));
 
-// Shrinks the big number as the text gets longer ("1,585" vs a team name).
-function bigClass(v) {
-  const n = String(v ?? '').length;
-  return n <= 6 ? 'big' : n <= 10 ? 'big big--m' : n <= 16 ? 'big big--s' : 'big big--xs';
+// The biggest size (in cqw) at which a big number fits the 86cqw screen:
+// one line ("21,737", "98–84"), or two for words that would get too small.
+// The CSS caps it at the screen type's own maximum.
+export function bigSize(v) {
+  const room = 84;
+  const text = String(v ?? '').trim();
+  const words = text.split(/\s+/);
+  const one = room / ems(text);
+  const two = words.length > 1 ? Math.min(room / Math.max(...words.map(ems)), (room * 1.8) / ems(text)) : 0;
+  return Math.max(12, Math.min(42, Math.max(one, one < 24 ? two : 0)));
 }
 
-const big = (v) => (has(v) ? h(`div.${bigClass(v).replace(/ /g, '.')}`, {}, v) : null);
+const big = (v) =>
+  has(v) ? h('div.big', { style: { '--fit': `${bigSize(v).toFixed(1)}cqw` } }, v) : null;
 
 const lines = (list, cls = 'lines') => {
   const kept = (list ?? []).filter(has);
@@ -262,7 +286,7 @@ function crate(s) {
       {},
       text('p.kicker', it.kicker),
       face(it.image, it.title, 'face--l'),
-      h('h2.crate__title', {}, it.title ?? ''),
+      h('h2.crate__title', {}, keep(it.title ?? '')),
       text('p.meta', it.meta),
       lines(it.lines),
     ),
@@ -346,12 +370,12 @@ function card(s) {
     'div.card__face.card__front',
     {},
     face(s.image, s.headline, 'card__photo'),
-    h('h2.card__name', {}, s.headline ?? ''),
+    h('h2.card__name', {}, keep(s.headline ?? '')),
     text('p.card__meta', s.meta),
     grid(s.grid),
     h('div.card__spine', { 'aria-hidden': 'true' }, text('span', s.spineTitle), text('span', s.spineLabel), text('b', s.spineNo)),
   );
-  const back = h('div.card__face.card__back', {}, text('p.card__meta', s.kicker), h('h2.card__name', {}, s.headline ?? ''), lines(s.back?.lines));
+  const back = h('div.card__face.card__back', {}, text('p.card__meta', s.kicker), h('h2.card__name', {}, keep(s.headline ?? '')), lines(s.back?.lines));
   const el = h(
     'div.card',
     { class: has(s.rare) ? 'card--rare' : '', dataset: { gesture: 'tap' }, role: 'button', tabindex: '0', 'aria-pressed': 'false', 'aria-label': `Flip the card for ${plain(s.headline)}` },
@@ -387,7 +411,7 @@ function slide(it, ctx) {
     it.collage ? collage(it.collage) : null,
     'face' in it ? face(it.face, it.title, 'face--l') : null,
     has(it.image) ? face(it.image, it.title, 'face--l') : null,
-    text('h2.slide__title', it.title),
+    has(it.title) ? h('h2.slide__title', { style: word(it.title) }, it.title) : null,
     text('p.meta', it.meta),
     rich('p.body', it.body),
     grid(it.grid),
@@ -592,7 +616,7 @@ function versus(s) {
     shareData: () =>
       shareOf(s, {
         lines: [
-          ...pairs.map((p) => `${plain(p.caption) ?? ''}: ${p.left.title} ${p.left.value ?? ''} – ${p.right.value ?? ''} ${p.right.title}`.trim()),
+          ...pairs.map((p) => [has(p.caption) ? `${plain(p.caption)}:` : null, p.left.title, p.left.value, '–', p.right.value, p.right.title].filter(has).join(' ')),
           ...(s.lines ?? []).map(plain),
         ],
       }),

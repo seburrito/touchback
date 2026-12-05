@@ -249,11 +249,15 @@ export function createPlayer(phone, { story, wrap, sound, startAt = 0, onExit, o
   async function openShare() {
     const data = view?.shareData?.();
     if (!data) return toast('Nothing to share on this one.');
-    const canvas = drawShareImage(data, {
+    // The picture takes the chapter's colors from the phone's CSS tokens.
+    const css = getComputedStyle(phone);
+    const token = (name) => css.getPropertyValue(name).trim();
+    const canvas = await drawShareImage(data, {
       leagueName: wrap.league.name,
       season: wrap.league.season,
       username: wrap.me.username,
       site,
+      colors: { bg: token('--bg'), ink: token('--ink'), accent: token('--accent'), glow: token('--glow'), onGlow: token('--on-glow') },
     });
     const blob = await canvasToBlob(canvas);
     const url = URL.createObjectURL(blob);

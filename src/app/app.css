@@ -1,20 +1,100 @@
 /* Touchback: the screen frame and the chapter screens.
    Sizes use cqw (1% of the phone's width), so the phone scales as a unit.
-   Colors and fonts come from the tokens below; a look sets them, and each
-   chapter's accent role (story.json "accent") picks its --accent. */
+
+   The look is "Prime time": the Sunday-night broadcast. Deep navy, light
+   streaks at an angle, hash marks down the edges, slanted graphics chips,
+   condensed italic caps with hard shadows, lower-third bars. Each chapter's
+   accent role (story.json "accent") picks its color below. */
+
+@font-face {
+  font-family: 'Barlow Condensed';
+  src: url('../../assets/fonts/barlow-condensed-latin-700-normal.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Barlow Condensed';
+  src: url('../../assets/fonts/barlow-condensed-latin-800-italic.woff2') format('woff2');
+  font-weight: 800;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Barlow Condensed';
+  src: url('../../assets/fonts/barlow-condensed-latin-900-italic.woff2') format('woff2');
+  font-weight: 900;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Barlow';
+  src: url('../../assets/fonts/barlow-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Barlow';
+  src: url('../../assets/fonts/barlow-latin-600-normal.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Barlow';
+  src: url('../../assets/fonts/barlow-latin-700-normal.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
 
 :root {
-  --backdrop: #050505; /* around the phone on a desktop */
-  --bg: #121212; /* the phone */
-  --ink: #f2f2f2; /* frame text and icons */
-  --accent: #f2f2f2; /* the chapter's color: every text on its screens */
-  --surface: #1e1e1e; /* cards and highlighted rows */
-  --surface-2: #2c2c2c; /* picture placeholders */
-  --pill: #f2f2f2; /* the Share pill and other solid buttons */
-  --on-pill: #111;
-  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-display: var(--font-body);
-  --display-weight: 900;
+  --backdrop: #02040a; /* around the phone on a desktop */
+  --bg: #070b18; /* the phone */
+  --ink: #f5f7ff; /* frame and body text */
+  --accent: #6b95ff; /* the chapter's color for text on navy */
+  --glow: #2f6bff; /* the chapter's color for fills: chips, bars, streaks */
+  --on-glow: #ffffff; /* text on a --glow fill */
+  --surface: rgba(140, 170, 255, 0.07); /* cards and panels */
+  --surface-2: #141b33; /* picture placeholders */
+  --pill: #f5f7ff; /* the Share pill and other solid buttons */
+  --on-pill: #070b18;
+  --font-body: 'Barlow', system-ui, sans-serif;
+  --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --slant: polygon(2.2cqw 0, 100% 0, calc(100% - 2.2cqw) 100%, 0 100%);
+}
+
+/* Chapter colors. */
+.phone[data-accent='blue'] {
+  --accent: #6b95ff;
+  --glow: #2f6bff;
+  --on-glow: #ffffff;
+}
+
+.phone[data-accent='red'] {
+  --accent: #ff4d5e;
+  --glow: #ff3347;
+  --on-glow: #ffffff;
+}
+
+.phone[data-accent='green'] {
+  --accent: #3ee08a;
+  --glow: #18b864;
+  --on-glow: #04140b;
+}
+
+.phone[data-accent='gold'] {
+  --accent: #ffcc33;
+  --glow: #f2a900;
+  --on-glow: #1a1000;
+}
+
+.phone[data-accent='chalk'] {
+  --accent: #ffffff;
+  --glow: #8aa0d8;
+  --on-glow: #070b18;
 }
 
 *,
@@ -155,7 +235,7 @@ input {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: color-mix(in srgb, currentColor 9%, transparent);
+  background: rgba(140, 170, 255, 0.12);
   cursor: pointer;
   padding: 0;
 }
@@ -203,7 +283,7 @@ input {
   gap: 2cqw;
   padding: 2.4cqw 4cqw;
   border-radius: 999px;
-  background: color-mix(in srgb, currentColor 9%, transparent);
+  background: rgba(140, 170, 255, 0.12);
   font-size: 3.6cqw;
   white-space: nowrap;
 }
@@ -262,22 +342,27 @@ input {
   font-size: 3.4cqw;
 }
 
+/* Solid buttons are slanted graphics plates. */
 .pill {
   border: 0;
-  border-radius: 999px;
+  border-radius: 0;
+  clip-path: var(--slant);
   background: var(--pill);
   color: var(--on-pill);
-  font-weight: 700;
-  font-size: 4.2cqw;
-  padding: 3.6cqw 7cqw;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 5cqw;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 3cqw 7cqw;
   cursor: pointer;
   white-space: nowrap;
 }
 
 .pill--ghost {
-  background: transparent;
+  background: rgba(140, 170, 255, 0.16);
   color: currentColor;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 40%, transparent);
 }
 
 .pill:disabled {
@@ -293,9 +378,11 @@ input {
   height: 14cqw;
   background: var(--pill);
   color: var(--on-pill);
-  font-size: 2.9cqw;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 3.4cqw;
   font-weight: 800;
-  line-height: 1.05;
+  line-height: 0.95;
   text-transform: uppercase;
 }
 
@@ -345,13 +432,58 @@ input {
 .side__value,
 .start__title {
   font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 900;
+  text-transform: uppercase;
 }
 
-/* Behind the screens: the look's background (grain, glows, motifs). */
+/* Behind the screens: light streaks sweeping across, a glow from the
+   lower corner, and the fine lines of a broadcast picture. */
 .atmos {
   position: absolute;
   inset: 0;
+  overflow: hidden;
   pointer-events: none;
+  background:
+    repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px),
+    linear-gradient(112deg, transparent 18%, color-mix(in srgb, var(--glow) 22%, transparent) 18.4%, transparent 26%),
+    linear-gradient(112deg, transparent 30%, color-mix(in srgb, var(--glow) 12%, transparent) 30.3%, transparent 34%),
+    linear-gradient(112deg, transparent 70%, color-mix(in srgb, #fff 6%, transparent) 70.2%, transparent 73%),
+    radial-gradient(ellipse 90% 45% at 100% 100%, color-mix(in srgb, var(--glow) 55%, transparent), transparent 70%),
+    radial-gradient(ellipse 70% 35% at 0% 0%, color-mix(in srgb, var(--glow) 30%, transparent), transparent 70%),
+    var(--bg);
+}
+
+/* Hash marks down both edges, like the yard markers on the broadcast. */
+.atmos::before {
+  content: '';
+  position: absolute;
+  inset: 22cqw 0 30cqw;
+  background:
+    repeating-linear-gradient(to bottom, color-mix(in srgb, var(--accent) 50%, transparent) 0 0.5cqw, transparent 0.5cqw 5cqw) left / 3.5cqw 100% no-repeat,
+    repeating-linear-gradient(to bottom, color-mix(in srgb, var(--accent) 50%, transparent) 0 0.5cqw, transparent 0.5cqw 5cqw) right / 3.5cqw 100% no-repeat;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 15%, #000 85%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 15%, #000 85%, transparent);
+}
+
+/* A slanted color slab across the bottom, like a lower-third wipe; on
+   teasers it fills the lower half. */
+.atmos::after {
+  content: '';
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  bottom: -6cqw;
+  height: 38cqw;
+  background: linear-gradient(100deg, var(--glow), color-mix(in srgb, var(--glow) 40%, transparent) 55%, transparent 80%);
+  transform: skewY(-9deg);
+  transform-origin: left bottom;
+  opacity: 0.35;
+}
+
+.phone[data-kind='teaser'] .atmos::after {
+  opacity: 0.9;
+  height: 70cqw;
 }
 
 .enter {
@@ -394,65 +526,75 @@ input {
 }
 
 .headline {
+  --room: 84cqw;
   margin: 0;
-  font-size: 8.4cqw;
-  font-weight: 800;
-  line-height: 1.08;
-  letter-spacing: -0.01em;
+  font-size: min(12cqw, var(--room) / var(--word, 1));
+  line-height: 0.9;
   text-wrap: balance;
 }
 
 h2.headline {
-  font-size: 6.6cqw;
+  font-size: min(9cqw, var(--room) / var(--word, 1));
+}
+
+/* Under a big number the sentence reads as its caption. */
+.screen--teaser-big .headline {
+  font-size: min(8cqw, var(--room) / var(--word, 1));
 }
 
 .heading {
   margin: 0 0 2cqw;
-  font-size: 7cqw;
-  font-weight: 800;
+  font-size: min(10.5cqw, 84cqw / var(--word, 1));
+  line-height: 0.9;
+  text-wrap: balance;
 }
 
 .subline {
   margin: 0;
   font-size: 4.6cqw;
   line-height: 1.35;
-  opacity: 0.85;
+  color: var(--ink);
+  opacity: 0.9;
   text-wrap: balance;
 }
 
+/* Kickers are graphics chips. */
 .kicker {
+  display: inline-block;
+  align-self: center;
   margin: 0;
-  font-size: 4cqw;
-  font-weight: 600;
-  opacity: 0.75;
+  padding: 0.6cqw 3.4cqw;
+  background: var(--glow);
+  color: var(--on-glow);
+  clip-path: var(--slant);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 4.4cqw;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
+/* Big numbers sit on a hard shadow, like a scorebug. screens.js sets --fit,
+   the biggest size at which the number fits on one line; --max caps it per
+   screen type. */
 .big {
-  font-size: 24cqw;
-  font-weight: 900;
-  line-height: 0.95;
-  letter-spacing: -0.03em;
-  overflow-wrap: anywhere;
-}
-
-.big--m {
-  font-size: 15cqw;
-}
-
-.big--s {
-  font-size: 10.5cqw;
+  font-size: min(var(--max, 42cqw), var(--fit, 42cqw));
+  line-height: 0.85;
   letter-spacing: -0.01em;
-}
-
-.big--xs {
-  font-size: 8cqw;
-  letter-spacing: 0;
+  padding-right: 0.06em;
+  text-shadow: 0.03em 0.03em 0 color-mix(in srgb, var(--glow) 45%, #000);
 }
 
 .label {
   margin: 0;
-  font-size: 4.8cqw;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 6.4cqw;
+  text-transform: uppercase;
+  text-wrap: balance;
+  letter-spacing: 0.02em;
 }
 
 .meta {
@@ -465,7 +607,14 @@ h2.headline {
   margin: 1cqw 0 0;
   font-size: 4.4cqw;
   line-height: 1.38;
+  color: var(--ink);
+  opacity: 0.9;
   text-wrap: pretty;
+}
+
+.body strong,
+.subline strong {
+  color: var(--accent);
 }
 
 .lines,
@@ -496,6 +645,7 @@ h2.headline {
   bottom: calc(env(safe-area-inset-bottom) + 24cqw);
   margin: 0;
   font-size: 3.8cqw;
+  color: var(--ink);
   opacity: 0.75;
 }
 
@@ -510,7 +660,11 @@ h2.headline {
 }
 
 strong {
-  font-weight: 800;
+  font-weight: 700;
+}
+
+.nobr {
+  white-space: nowrap;
 }
 
 img.broken {
@@ -568,7 +722,7 @@ img.broken {
 .face--ring {
   --s: 36cqw;
   overflow: visible;
-  box-shadow: 0 0 0 2cqw var(--bg), 0 0 0 2.6cqw color-mix(in srgb, currentColor 55%, transparent);
+  box-shadow: 0 0 0 1.6cqw var(--bg), 0 0 0 2.6cqw var(--glow), 2cqw 2cqw 0 2.6cqw color-mix(in srgb, var(--glow) 35%, #000);
   margin-bottom: 3cqw;
 }
 
@@ -589,7 +743,7 @@ img.broken {
   position: absolute;
   top: 50%;
   transform: translate(-50%, -50%);
-  box-shadow: 0 0 0 1cqw var(--bg);
+  box-shadow: 0 0 0 1cqw var(--bg), 0 0 0 1.5cqw var(--glow);
 }
 
 .collage__1 {
@@ -640,21 +794,25 @@ img.broken {
 .grid__cell {
   min-width: 0;
   padding-top: 1.6cqw;
-  border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  border-top: 0.6cqw solid var(--glow);
 }
 
 .grid dt {
-  font-size: 2.9cqw;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  font-family: var(--font-display);
+  font-size: 3.2cqw;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  opacity: 0.6;
+  opacity: 0.7;
 }
 
 .grid dd {
   margin: 0.6cqw 0 0;
-  font-size: 4.4cqw;
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 8cqw;
+  font-weight: 900;
+  line-height: 1;
   overflow-wrap: anywhere;
 }
 
@@ -668,8 +826,8 @@ img.broken {
 .bar__track {
   display: flex;
   gap: 0.6cqw;
-  height: 6cqw;
-  border-radius: 3cqw;
+  height: 7cqw;
+  clip-path: var(--slant);
   overflow: hidden;
 }
 
@@ -680,19 +838,19 @@ img.broken {
 }
 
 .bar__part--0 {
-  background: currentColor;
+  background: var(--glow);
 }
 
 .bar__part--1 {
-  background: color-mix(in srgb, currentColor 65%, transparent);
+  background: color-mix(in srgb, var(--glow) 50%, #fff);
 }
 
 .bar__part--2 {
-  background: color-mix(in srgb, currentColor 40%, transparent);
+  background: color-mix(in srgb, var(--glow) 45%, transparent);
 }
 
 .bar__part--3 {
-  background: color-mix(in srgb, currentColor 22%, transparent);
+  background: rgba(140, 170, 255, 0.22);
 }
 
 .bar__legend {
@@ -703,7 +861,16 @@ img.broken {
   grid-template-columns: 1fr 1fr;
   gap: 2cqw 4cqw;
   font-size: 3.6cqw;
+  color: var(--ink);
   text-align: left;
+}
+
+.bar__legend b {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 4.6cqw;
+  font-weight: 900;
+  color: var(--accent);
 }
 
 .bar__legend li {
@@ -720,7 +887,7 @@ img.broken {
   display: block;
   width: 3cqw;
   height: 3cqw;
-  border-radius: 50%;
+  clip-path: polygon(0.8cqw 0, 100% 0, calc(100% - 0.8cqw) 100%, 0 100%);
 }
 
 /* ---- Lists: "Your top X" → pictures → 1–5 (rule 4) ---------------- */
@@ -737,18 +904,30 @@ img.broken {
   text-align: left;
 }
 
+/* Rows are lower-third bars; yours is filled and slanted. */
 .row {
   position: relative;
   display: flex;
   align-items: center;
   gap: 3cqw;
-  padding: 2.2cqw 2cqw;
-  border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+  margin-bottom: 1cqw;
+  padding: 2.2cqw 2.4cqw;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--glow) 18%, transparent), transparent 85%);
+  box-shadow: inset 0.9cqw 0 0 var(--glow);
 }
 
 .row--you {
-  background: color-mix(in srgb, currentColor 12%, transparent);
-  border-radius: 2cqw;
+  background: var(--glow);
+  box-shadow: none;
+  clip-path: polygon(1.6cqw 0, 100% 0, calc(100% - 1.6cqw) 100%, 0 100%);
+}
+
+.row--you,
+.row--you .row__title,
+.row--you .row__meta,
+.row--you .row__n,
+.row--you .row__value {
+  color: var(--on-glow);
 }
 
 /* You, below the cut: after a gap. */
@@ -770,9 +949,10 @@ img.broken {
 .row__n {
   flex: none;
   width: 6cqw;
-  font-size: 4.4cqw;
-  font-weight: 800;
-  opacity: 0.6;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 6.4cqw;
+  font-weight: 900;
   text-align: center;
 }
 
@@ -788,6 +968,7 @@ img.broken {
 }
 
 .row__title {
+  color: var(--ink);
   font-size: 4.4cqw;
   font-weight: 700;
   overflow: hidden;
@@ -806,8 +987,10 @@ img.broken {
 
 .row__value {
   flex: none;
-  font-size: 4.4cqw;
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 6.4cqw;
+  font-weight: 900;
 }
 
 .rows--compact .row {
@@ -817,7 +1000,7 @@ img.broken {
 
 .rows--compact .row__n {
   width: 4.4cqw;
-  font-size: 3.2cqw;
+  font-size: 4.4cqw;
 }
 
 .rows--compact .row__face {
@@ -834,6 +1017,22 @@ img.broken {
 
 .rows--compact .row:not(.row--you) {
   opacity: 0.5;
+}
+
+/* In long compact lists many rows are yours: a stronger bar, not a fill. */
+.rows--compact .row--you {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--glow) 42%, transparent), color-mix(in srgb, var(--glow) 6%, transparent));
+  box-shadow: inset 0.9cqw 0 0 var(--glow);
+  clip-path: none;
+}
+
+.rows--compact .row--you .row__title {
+  color: var(--ink);
+}
+
+.rows--compact .row--you .row__n,
+.rows--compact .row--you .row__meta {
+  color: var(--accent);
 }
 
 /* ---- One player or team ------------------------------------------------ */
@@ -865,9 +1064,8 @@ img.broken {
 
 .rank {
   margin: 0;
-  font-size: 9cqw;
-  font-weight: 900;
-  line-height: 1;
+  font-size: 22cqw;
+  line-height: 0.85;
 }
 
 /* Top songs countdown: the player fills the top, the story sits below. */
@@ -879,7 +1077,7 @@ img.broken {
    shaded so the frame stays readable. */
 .bleed {
   position: absolute;
-  inset: 0 0 42% 0;
+  inset: 0 0 38% 0;
   background: var(--surface-2);
   -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
   mask-image: linear-gradient(to bottom, #000 55%, transparent);
@@ -889,7 +1087,8 @@ img.broken {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 30%, transparent), transparent 30%);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 50%, transparent), transparent 25%),
+    linear-gradient(112deg, transparent 62%, color-mix(in srgb, var(--glow) 22%, transparent) 62.5%, transparent 74%);
 }
 
 .bleed__img {
@@ -907,8 +1106,16 @@ img.broken {
   gap: 1.6cqw;
 }
 
+.screen--countdown .kicker {
+  align-self: flex-start;
+}
+
+.screen--countdown .headline {
+  font-size: min(14cqw, var(--room) / var(--word, 1));
+}
+
 .screen--countdown .big {
-  font-size: 18cqw;
+  --max: 24cqw;
 }
 
 /* ---- Crate: dig through the draft class (Top albums) ----------------- */
@@ -922,6 +1129,7 @@ img.broken {
 .crate__hint {
   margin: 0;
   font-size: 3.8cqw;
+  color: var(--ink);
   opacity: 0.75;
 }
 
@@ -943,8 +1151,10 @@ img.broken {
   gap: 1.6cqw;
   padding: 5cqw;
   border-radius: 3cqw;
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 16%, transparent), 0 2cqw 6cqw rgba(0, 0, 0, 0.5);
+  background:
+    linear-gradient(112deg, transparent 55%, color-mix(in srgb, var(--glow) 25%, transparent) 55.5%, transparent 70%),
+    linear-gradient(180deg, #17203f, #0a0f22 70%);
+  box-shadow: inset 0 -1.4cqw 0 var(--glow), 0 2cqw 6cqw rgba(0, 0, 0, 0.5);
   transition: transform 0.3s ease-out, opacity 0.3s;
 }
 
@@ -976,9 +1186,9 @@ img.broken {
 
 .crate__title {
   margin: 0;
-  font-size: 6cqw;
-  font-weight: 800;
-  line-height: 1.1;
+  font-size: 8.4cqw;
+  line-height: 0.95;
+  color: var(--ink);
 }
 
 .crate__card .lines {
@@ -987,8 +1197,12 @@ img.broken {
 
 .crate__count {
   margin: 0;
-  font-size: 3.2cqw;
-  opacity: 0.6;
+  font-family: var(--font-display);
+  font-size: 3.6cqw;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.7;
 }
 
 /* ---- Card pack and trading cards (Top artists) --------------------- */
@@ -1007,8 +1221,11 @@ img.broken {
   gap: 2cqw;
   padding: 6cqw 12cqw 6cqw 6cqw;
   text-align: left;
-  color: var(--bg);
-  background: linear-gradient(135deg, #8a8a8a, #e6e6e6 45%, #9d9d9d 70%, #d0d0d0);
+  color: var(--on-glow);
+  background:
+    linear-gradient(112deg, transparent 40%, rgba(255, 255, 255, 0.35) 48%, transparent 56%),
+    repeating-linear-gradient(112deg, var(--glow) 0 6cqw, color-mix(in srgb, var(--glow) 70%, #000) 6cqw 12cqw);
+  box-shadow: 0 3cqw 8cqw rgba(0, 0, 0, 0.5);
   cursor: pointer;
 }
 
@@ -1018,7 +1235,7 @@ img.broken {
   left: 0;
   right: 0;
   height: 9cqw;
-  background: repeating-linear-gradient(90deg, #6f6f6f 0 1.2cqw, #8c8c8c 1.2cqw 2.4cqw);
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--glow) 45%, #000) 0 1.2cqw, color-mix(in srgb, var(--glow) 65%, #000) 1.2cqw 2.4cqw);
   transition: transform 0.35s ease-in;
 }
 
@@ -1027,19 +1244,22 @@ img.broken {
   top: 14cqw;
   right: 3cqw;
   writing-mode: vertical-rl;
-  font-size: 3cqw;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 3.4cqw;
   font-weight: 800;
   letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .pack__title {
-  font-size: 11cqw;
-  font-weight: 900;
-  line-height: 0.95;
+  font-size: 17cqw;
+  line-height: 0.85;
 }
 
 .pack__meta {
-  font-size: 3.2cqw;
+  font-family: var(--font-display);
+  font-size: 3.6cqw;
   font-weight: 700;
   text-transform: uppercase;
 }
@@ -1110,8 +1330,8 @@ img.broken {
   position: absolute;
   inset: 0;
   border-radius: 4cqw;
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 12%, transparent);
+  background: #0f1630;
+  box-shadow: inset 0 -1cqw 0 color-mix(in srgb, var(--glow) 60%, transparent);
 }
 
 .pile__layer--1 {
@@ -1152,8 +1372,10 @@ img.broken {
   gap: 1.6cqw;
   padding: 5cqw 13cqw 5cqw 5cqw;
   border-radius: 4cqw;
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent);
+  background:
+    linear-gradient(112deg, transparent 55%, color-mix(in srgb, var(--glow) 30%, transparent) 55.5%, transparent 70%),
+    linear-gradient(180deg, #17203f, #0a0f22 70%);
+  box-shadow: inset 0 -1.6cqw 0 var(--glow);
   backface-visibility: hidden;
   transition: transform 0.45s;
 }
@@ -1177,9 +1399,9 @@ img.broken {
 
 .card__name {
   margin: 0;
-  font-size: 5.8cqw;
-  font-weight: 800;
-  line-height: 1.1;
+  font-size: 9cqw;
+  line-height: 0.9;
+  color: var(--ink);
 }
 
 .card__meta {
@@ -1207,20 +1429,36 @@ img.broken {
   justify-content: space-between;
   padding: 4cqw 0;
   writing-mode: vertical-rl;
-  font-size: 2.6cqw;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 3.4cqw;
+  font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  border-left: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  border-left: 1px solid color-mix(in srgb, var(--glow) 50%, transparent);
   opacity: 0.8;
 }
 
 .card__spine b {
-  font-size: 3.4cqw;
+  font-size: 5.4cqw;
 }
 
+/* #1: a gold foil frame with a light sweep. */
 .card--rare .card__front {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 35%, transparent), 0 0 10cqw color-mix(in srgb, currentColor 18%, transparent);
+  box-shadow: inset 0 -1.6cqw 0 var(--glow), 0 0 10cqw color-mix(in srgb, var(--glow) 30%, transparent);
+}
+
+.card--rare .card__front::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1cqw;
+  background: linear-gradient(120deg, #a86f00, #ffe58a 30%, #f2a900 45%, #fff6c8 52%, #c88a00 70%, #ffd75a);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
 }
 
 /* #1: a few sparkles around the card. */
@@ -1297,19 +1535,20 @@ img.broken {
   gap: 1.8cqw;
   padding: 6cqw 5cqw;
   border-radius: 4cqw;
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 14%, transparent);
+  background:
+    linear-gradient(112deg, transparent 60%, color-mix(in srgb, var(--glow) 20%, transparent) 60.5%, transparent 74%),
+    linear-gradient(180deg, #17203f, #0a0f22 75%);
+  box-shadow: inset 0 -1.4cqw 0 var(--glow);
 }
 
 .slide--you {
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, currentColor 70%, transparent);
+  box-shadow: inset 0 -1.4cqw 0 var(--glow), inset 0 0 0 0.6cqw var(--glow);
 }
 
 .slide__title {
   margin: 0;
-  font-size: 6.4cqw;
-  font-weight: 800;
-  line-height: 1.1;
+  font-size: min(8.4cqw, 66cqw / var(--word, 1));
+  line-height: 0.95;
 }
 
 .slide .collage {
@@ -1333,12 +1572,15 @@ img.broken {
 
 .slide__you {
   margin: 1cqw 0 0;
-  padding: 1.2cqw 3.4cqw;
-  border-radius: 10cqw;
-  background: currentColor;
-  color: var(--bg);
-  font-size: 3.4cqw;
+  padding: 0.8cqw 3.4cqw;
+  clip-path: var(--slant);
+  background: var(--glow);
+  color: var(--on-glow);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 4cqw;
   font-weight: 800;
+  text-transform: uppercase;
 }
 
 .slide__brand {
@@ -1347,9 +1589,13 @@ img.broken {
   width: 100%;
   margin-top: 2cqw;
   padding-top: 2cqw;
-  border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent);
-  font-size: 2.8cqw;
-  opacity: 0.7;
+  border-top: 1px solid color-mix(in srgb, var(--glow) 40%, transparent);
+  font-family: var(--font-display);
+  font-size: 3.2cqw;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.8;
 }
 
 .columns {
@@ -1362,8 +1608,9 @@ img.broken {
 
 .column__title {
   margin: 0 0 1cqw;
-  font-size: 2.9cqw;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 3.2cqw;
+  font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   opacity: 0.6;
@@ -1377,6 +1624,7 @@ img.broken {
   gap: 0.8cqw;
   font-size: 3.2cqw;
   font-weight: 700;
+  color: var(--ink);
 }
 
 .mini li {
@@ -1387,7 +1635,10 @@ img.broken {
 }
 
 .mini__n {
-  opacity: 0.5;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 900;
+  color: var(--accent);
 }
 
 .dots {
@@ -1421,19 +1672,21 @@ img.broken {
 }
 
 .tab {
-  padding: 1.6cqw 4.4cqw;
-  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
-  border-radius: 10cqw;
-  background: none;
-  font-size: 3.6cqw;
-  font-weight: 700;
+  padding: 1.4cqw 4.4cqw;
+  border: 0;
+  clip-path: var(--slant);
+  background: rgba(140, 170, 255, 0.12);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 4.4cqw;
+  font-weight: 800;
+  text-transform: uppercase;
   cursor: pointer;
 }
 
 .tab[aria-selected='true'] {
-  border-color: currentColor;
-  background: currentColor;
-  color: var(--bg);
+  background: var(--glow);
+  color: var(--on-glow);
 }
 
 .pages {
@@ -1473,9 +1726,8 @@ img.broken {
   row-gap: 0.6cqw;
   min-height: 18cqw;
   padding: 3cqw 4cqw;
-  border-radius: 3cqw;
-  outline: 1px dashed color-mix(in srgb, currentColor 25%, transparent);
-  outline-offset: -1px;
+  outline: 0.4cqw dashed color-mix(in srgb, var(--glow) 40%, transparent);
+  outline-offset: -0.4cqw;
 }
 
 .match > * {
@@ -1484,7 +1736,8 @@ img.broken {
 
 .match--shown {
   outline: 0;
-  background: var(--surface);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--glow) 22%, transparent), color-mix(in srgb, var(--glow) 4%, transparent));
+  box-shadow: inset 0.9cqw 0 0 var(--glow);
   animation: enter 0.3s ease-out;
 }
 
@@ -1493,14 +1746,19 @@ img.broken {
 }
 
 .match__name {
-  font-size: 4.4cqw;
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 6cqw;
+  font-weight: 900;
+  line-height: 1;
+  text-transform: uppercase;
 }
 
 .match__meta {
   grid-column: 1;
   font-size: 3.2cqw;
-  opacity: 0.65;
+  color: var(--ink);
+  opacity: 0.7;
 }
 
 .match__score {
@@ -1513,11 +1771,18 @@ img.broken {
 }
 
 .match__score b {
-  font-size: 4.6cqw;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 6.4cqw;
+  font-weight: 900;
 }
 
 .match__result {
-  font-size: 3.2cqw;
+  font-family: var(--font-display);
+  font-size: 3.4cqw;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   opacity: 0.7;
 }
 
@@ -1529,7 +1794,8 @@ img.broken {
 .match__note {
   grid-column: 1 / -1;
   font-size: 3.4cqw;
-  opacity: 0.8;
+  color: var(--ink);
+  opacity: 0.85;
 }
 
 .bracket__outcome {
@@ -1549,9 +1815,12 @@ img.broken {
 
 .pair__caption {
   margin: 0 0 2cqw;
-  font-size: 3.6cqw;
-  font-weight: 600;
-  opacity: 0.75;
+  font-family: var(--font-display);
+  font-size: 4cqw;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.8;
 }
 
 .pair__sides {
@@ -1562,9 +1831,10 @@ img.broken {
 
 .pair__link {
   width: 8cqw;
-  height: 2px;
+  height: 0.8cqw;
   margin-top: 10cqw;
-  background: color-mix(in srgb, currentColor 40%, transparent);
+  background: var(--glow);
+  transform: skewX(-20deg);
 }
 
 .side {
@@ -1576,6 +1846,7 @@ img.broken {
 }
 
 .side__title {
+  color: var(--ink);
   font-size: 3.6cqw;
   font-weight: 700;
   line-height: 1.2;
@@ -1583,13 +1854,17 @@ img.broken {
 }
 
 .side__value {
-  font-size: 6.4cqw;
-  font-weight: 900;
+  font-size: 9cqw;
+  line-height: 0.95;
 }
 
 .side__label {
-  font-size: 3cqw;
-  opacity: 0.6;
+  font-family: var(--font-display);
+  font-size: 3.2cqw;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.7;
 }
 
 .pair--left .side:last-child .side__value,
@@ -1628,8 +1903,8 @@ img.broken {
   display: flex;
   flex-direction: column;
   border-radius: 5cqw 5cqw 0 0;
-  background: #1b1b1b;
-  box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.6);
+  background: linear-gradient(180deg, #121a35, #0a0f22 40%);
+  box-shadow: inset 0 0.8cqw 0 var(--glow), 0 -20px 60px rgba(0, 0, 0, 0.6);
   animation: sheet 0.25s ease-out;
 }
 
@@ -1649,8 +1924,12 @@ img.broken {
 
 .sheet__title {
   margin: 0;
-  font-size: 5.4cqw;
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 7cqw;
+  font-weight: 900;
+  text-transform: uppercase;
+  color: var(--accent);
 }
 
 .sheet__body {
@@ -1676,12 +1955,13 @@ img.broken {
   left: 50%;
   bottom: 30cqw;
   transform: translateX(-50%);
-  padding: 2.6cqw 5cqw;
-  border-radius: 999px;
-  background: currentColor;
-  color: var(--bg);
-  font-size: 3.6cqw;
-  font-weight: 600;
+  padding: 2.4cqw 6cqw;
+  clip-path: var(--slant);
+  background: var(--pill);
+  color: var(--on-pill);
+  font-size: 3.8cqw;
+  font-weight: 700;
+  white-space: nowrap;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s;
@@ -1698,6 +1978,12 @@ img.broken {
   position: absolute;
   inset: 0;
   overflow-y: auto;
+  background:
+    linear-gradient(112deg, transparent 18%, color-mix(in srgb, var(--glow) 22%, transparent) 18.4%, transparent 26%),
+    linear-gradient(112deg, transparent 30%, color-mix(in srgb, var(--glow) 12%, transparent) 30.3%, transparent 34%),
+    radial-gradient(ellipse 90% 45% at 100% 100%, color-mix(in srgb, var(--glow) 45%, transparent), transparent 70%),
+    radial-gradient(ellipse 70% 35% at 0% 0%, color-mix(in srgb, var(--glow) 30%, transparent), transparent 70%),
+    var(--bg);
   padding: calc(env(safe-area-inset-top) + 18cqw) 7cqw calc(env(safe-area-inset-bottom) + 10cqw);
 }
 
@@ -1721,7 +2007,7 @@ img.broken {
 .loading__fill {
   display: block;
   height: 100%;
-  background: currentColor;
+  background: var(--glow);
   transform: scaleX(0.04);
   transform-origin: left;
   transition: transform 0.2s;
@@ -1734,9 +2020,10 @@ img.broken {
 
 .start__title {
   margin: 0 0 2cqw;
-  font-size: 13cqw;
-  font-weight: 900;
-  letter-spacing: -0.02em;
+  font-size: 19cqw;
+  line-height: 0.85;
+  color: var(--accent);
+  text-shadow: 1cqw 1cqw 0 color-mix(in srgb, var(--glow) 45%, #000);
 }
 
 .start__form {
@@ -1748,15 +2035,22 @@ img.broken {
 .field {
   width: 100%;
   padding: 3.6cqw 5cqw;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
-  background: color-mix(in srgb, currentColor 5%, transparent);
+  border: 0;
+  border-radius: 1cqw;
+  background: rgba(140, 170, 255, 0.1);
+  box-shadow: inset 0 -0.7cqw 0 color-mix(in srgb, var(--glow) 50%, transparent);
   font-size: max(16px, 4.4cqw);
   outline: none;
 }
 
 .field:focus {
-  border-color: currentColor;
+  background: rgba(140, 170, 255, 0.16);
+  box-shadow: inset 0 -0.7cqw 0 var(--glow);
+}
+
+/* The underline is the focus ring. */
+.field:focus-visible {
+  outline: none;
 }
 
 .start__results {
@@ -1772,7 +2066,7 @@ img.broken {
 .error {
   margin: 0 0 3cqw;
   font-size: 4cqw;
-  color: #ff8a80;
+  color: #ff4d5e;
 }
 
 .season {
@@ -1781,9 +2075,11 @@ img.broken {
 
 .season__year {
   margin: 0 0 2cqw;
-  font-size: 4.4cqw;
-  font-weight: 800;
-  opacity: 0.8;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 7cqw;
+  font-weight: 900;
+  color: var(--accent);
 }
 
 .season__leagues {
@@ -1801,8 +2097,8 @@ img.broken {
   gap: 3cqw;
   padding: 3cqw;
   border: 0;
-  border-radius: 3cqw;
-  background: color-mix(in srgb, currentColor 7%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--glow) 22%, transparent), color-mix(in srgb, var(--glow) 4%, transparent));
+  box-shadow: inset 0.9cqw 0 0 var(--glow);
   text-align: left;
   cursor: pointer;
 }

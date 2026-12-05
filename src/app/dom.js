@@ -10,7 +10,8 @@ export function h(tag, props, ...children) {
     if (k === 'class') el.classList.add(...String(v).split(/\s+/).filter(Boolean));
     else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
     else if (k === 'dataset') Object.assign(el.dataset, v);
-    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k === 'style' && typeof v === 'object')
+      for (const [prop, val] of Object.entries(v)) el.style.setProperty(prop.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`), val);
     else if (k === 'text') el.textContent = v;
     else if (v === true) el.setAttribute(k, '');
     else el.setAttribute(k, v);

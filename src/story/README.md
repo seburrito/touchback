@@ -13,9 +13,12 @@
   "if": "gamesMissed > 0",      // play the screens only if this holds…
   "fallback": [ … ],            // …otherwise these (or skip the chapter)
   "track": { "title": "…", "artist": "…" },  // or a list of { "if", "title", "artist" }
+  "accent": "green",            // the chapter's color, see below
   "screens": [ … ]
 }
 ```
+
+`accent` picks the chapter's color from five roles, so each screen stays single-colored and neighboring chapters change color: `blue` for the frame and the season's shape (kickoff, manager job, waiver wire, final standing), `red` for drama and pain (draft day, big games, injuries, rivals), `green` for turf and points (points scored, bench, roster evolution, recap), `gold` for prizes and deals (player cards, trades, awards) and `chalk` for the neutral ones (draft class, luck). The colors themselves are in `src/app/app.css`; a chapter without `accent` gets `chalk`.
 
 The progress bar has one segment per chapter that plays. Screens never move on by themselves: every screen waits for a tap, swipe or key.
 
