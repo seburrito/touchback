@@ -7,14 +7,18 @@
 // field, for every manager in the league. Each player is searched once:
 // players already in the file are kept unless you pass --refresh (or name
 // them with --only). The search is "{player} {season} highlights" through
-// the YouTube Data API. It prefers official NFL and team channels, then
-// broadcasters, then fan uploads, and short videos from the season.
+// the YouTube Data API. It prefers videos of plays (highlights, catches,
+// touchdowns) from the season, short ones, and then official NFL and team
+// channels over broadcasters over fan uploads.
 //
 // The NFL blocks most of its footage from playing on other websites, its
-// own and the teams' uploads included, although the API calls them
-// embeddable. So every pick is checked on YouTube's embed page first, and
-// only videos that really play there are kept. Fan uploads are marked
-// "source": "fan"; --official-only skips them.
+// own and the teams' uploads included, and fan uploads it has claimed,
+// although the API calls them all embeddable. Only about a third of the
+// results play. So each search asks for 50 results (it costs the same as
+// 10), every pick is checked on YouTube's embed page first, and only videos
+// that really play there are kept; if none does, a broader search without
+// the season follows. Fan uploads are marked "source": "fan";
+// --official-only skips them.
 //
 // Needs a YouTube Data API v3 key in YOUTUBE_API_KEY, in the environment or
 // in .env (which git ignores). It goes in the X-Goog-Api-Key header, not the
@@ -98,26 +102,47 @@ const seconds = (iso) => {
   return m ? ((+m[1] || 0) * 24 + (+m[2] || 0)) * 3600 + (+m[3] || 0) * 60 + (+m[4] || 0) : 0;
 };
 
-// Higher is better: official, about the player, from the season, short.
+// Plays on the field, and what isn't.
+const PLAYS = /\b(highlights?|catch(es)?|grabs?|touchdowns?|tds?|best plays|top plays|every (target|catch|run|touch|play)|runs? over|sacks?|interceptions?|picks? six)\b/;
+const OFF_FIELD = /\b(full game|condensed|press conference|interview|fantasy|reaction|podcast|fined?|contract|rumou?rs?|off ?season|practice|training camp|mic'?d up)\b/;
+
+// Higher is better: plays, about the player, from the season, short, and
+// official over broadcasters over fans.
 export function score(v, { name, season }) {
   const title = v.title.toLowerCase();
   const last = name.toLowerCase().split(' ').filter((w) => !/^(jr|sr|ii|iii|iv)\.?$/.test(w)).pop();
   let s = 0;
-  s += { official: 50, broadcaster: 40, fan: 0 }[sourceOf(v.channel)];
+  s += { official: 15, broadcaster: 10, fan: 0 }[sourceOf(v.channel)];
+  s += PLAYS.test(title) ? 15 : -15;
   if (title.includes(name.toLowerCase())) s += 20;
   else if (last && title.includes(last)) s += 10;
-  if (title.includes(String(season)) || title.includes(String(+season + 1))) s += 10;
+  // "2025", "2025-26" and "2025-2026" name the season; other years alone
+  // name another one, as does a video from the next fall.
+  const years = (title.match(/\b20\d\d\b/g) ?? []).map(Number);
+  const named = years.includes(+season);
+  if (named) s += 10;
+  else if (years.length) s -= 30;
   const published = new Date(v.published);
   if (published >= new Date(`${season}-08-01`) && published <= new Date(`${+season + 1}-03-01`)) s += 10;
-  if (v.seconds > 0 && v.seconds <= 600) s += 10; // short
+  else if (published >= new Date(`${+season + 1}-08-01`) && !named) s -= 30;
+  if (v.seconds >= 30 && v.seconds <= 600) s += 10; // long enough to sit behind a screen, short enough to stay on topic
   if (v.seconds > 1200) s -= 20; // a full game or a show
-  if (/\b(full game|condensed|press conference|interview|fantasy|reaction|podcast)\b/.test(title)) s -= 25;
+  if (OFF_FIELD.test(title)) s -= 25;
   return s;
 }
 
 async function findClip(player, season, key) {
-  const q = player.position === 'DEF' ? `${player.name} defense ${season} highlights` : `${player.name} ${season} highlights`;
-  const found = await youtube('search', { part: 'snippet', type: 'video', maxResults: 10, q, videoEmbeddable: 'true', safeSearch: 'strict' }, key);
+  const name = player.position === 'DEF' ? `${player.name} defense` : player.name;
+  for (const q of [`${name} ${season} highlights`, `${name} highlights`]) {
+    const clip = await search(player, season, q, key);
+    if (clip) return clip;
+  }
+  return { name: player.name, videoId: null, note: 'Nothing found that plays on other websites.', query: `${name} ${season} highlights`, found: today(), reviewed: false };
+}
+
+// The best video for one query that really plays when embedded, or null.
+async function search(player, season, q, key) {
+  const found = await youtube('search', { part: 'snippet', type: 'video', maxResults: 50, q, videoEmbeddable: 'true', safeSearch: 'strict' }, key);
   const ids = (found.items ?? []).map((it) => it.id.videoId).filter(Boolean);
   if (!ids.length) return null;
   const details = await youtube('videos', { part: 'snippet,contentDetails,status,player', id: ids.join(','), maxHeight: 1280 }, key);
@@ -143,7 +168,7 @@ async function findClip(player, season, key) {
       break;
     }
   }
-  if (!v) return { name: player.name, videoId: null, note: 'Nothing found that plays on other websites.', query: q, found: today(), reviewed: false };
+  if (!v) return null;
   return {
     name: player.name,
     videoId: v.videoId,
@@ -192,11 +217,13 @@ async function main() {
   }
   const key = await apiKey();
   if (!key) throw new Error('Set YOUTUBE_API_KEY (in the environment or in .env) to search YouTube.');
+  const save = () => writeFile(file, `${JSON.stringify(data, null, 2)}\n`); // after every player, so a stop loses nothing
   let done = 0;
   for (const [pid, p] of todo) {
     try {
       const clip = await findClip(p, year, key);
       if (clip) data.players[pid] = clip;
+      await save();
       console.log(`  ${pid} ${p.name}: ${clip?.videoId ? `${clip.title} (${clip.channel}, ${clip.source}, ${clip.seconds}s)` : 'nothing that plays'}`);
       done++;
     } catch (err) {
@@ -205,7 +232,7 @@ async function main() {
     }
   }
   // Player IDs look like numbers, so JSON lists them in numeric order whatever we do.
-  await writeFile(file, `${JSON.stringify(data, null, 2)}\n`);
+  await save();
   console.log(`Searched ${done}. Saved ${Object.keys(data.players).length} clips to data/highlights-${year}.json. Review them before shipping.`);
 }
 

@@ -23,6 +23,16 @@ test('score: the player, the season, short cuts; not full games or talk', () => 
   assert.ok(base > score(video({ channel: 'Fan', published: '2024-01-10T00:00:00Z', title: 'Drake Maye highlights' }), player));
   assert.ok(base > score(video({ channel: 'Fan', seconds: 2400 }), player));
   assert.ok(score(video({ channel: 'Fan', title: 'Drake Maye 2025 press conference' }), player) < base - 20);
+  // plays beat who uploaded it
+  const lamb = { name: 'CeeDee Lamb', season: '2025' };
+  const fan = score(video({ channel: 'Curtain Call Replays', title: 'CeeDee Lamb Week 4 Highlights vs Texans | Every Target and Catch' }), lamb);
+  assert.ok(fan > score(video({ channel: 'FOX Sports', title: 'CeeDee Lamb was not happy #football #nfl' }), lamb));
+  assert.ok(fan > score(video({ channel: 'Dallas Cowboys', title: 'CeeDee and GP3 | @AmericanAirlines #DallasCowboys' }), lamb));
+  assert.ok(fan > score(video({ channel: 'ForFor', title: 'CeeDee Lamb was fined $30,000 FOR THIS BLOCK!' }), lamb));
+  // another season's footage
+  assert.ok(base > score(video({ channel: 'Fan', title: 'Drake Maye Early Season Highlights | 2026 Season' }), player) + 30);
+  assert.ok(base > score(video({ channel: 'Fan', title: 'Drake Maye Week 12 Highlights', published: '2026-11-25T00:00:00Z' }), player) + 30);
+  assert.equal(score(video({ channel: 'Fan', title: 'Drake Maye 2025-2026 Highlights' }), player), base);
   // "Jr." doesn't count as the last name
   const jr = { name: 'Marvin Harrison Jr.', season: '2025' };
   assert.ok(score(video({ title: 'Harrison 2025 highlights' }), jr) > score(video({ title: 'Jr. 2025 highlights' }), jr));
