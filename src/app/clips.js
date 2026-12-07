@@ -3,8 +3,9 @@
 // picture stays underneath as an animated card, and it's all you see until
 // the clip really plays, or if it never does: no clip found, the video was
 // taken down, autoplay is off (low-power mode), or the reader asked for
-// reduced motion. Clips come from data/highlights-{season}.json, written by
-// scripts/find-highlights.mjs.
+// reduced motion. Clips come from data/highlights.json, written by
+// scripts/find-highlights.mjs: footage from the current NFL season, whichever
+// season the story wraps.
 
 import { h } from './dom.js';
 import { reducedMotion } from './motion.js';
@@ -30,10 +31,10 @@ function loadApi() {
   return api;
 }
 
-// The season's clips by player ID; none if the file is missing.
-export async function loadHighlights(season, fetchJson) {
+// Clips by player ID; none if the file is missing.
+export async function loadHighlights(fetchJson) {
   try {
-    return (await fetchJson(`data/highlights-${season}.json`))?.players ?? {};
+    return (await fetchJson('data/highlights.json'))?.players ?? {};
   } catch {
     return {};
   }

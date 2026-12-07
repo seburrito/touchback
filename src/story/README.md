@@ -34,7 +34,7 @@ The progress bar has one segment per chapter that plays. Screens never move on b
 | `share` | `true` or a condition: shows the Share button. Teasers never get one |
 | `gate` | `"tap"`: waits for a tap (the first screen, which also unlocks sound) |
 | `sfx` | A sound effect when the screen comes in going forward: `whistle`, `roar`, `hit`, `rustle`, `flick` or `whoosh` (may be a list of alternatives) |
-| `clip` | A player ID: his highlight clip from `data/highlights-{season}.json` plays muted in place of the picture (`feature`, `countdown`, `reel`) |
+| `clip` | A player ID: his highlight clip from `data/highlights.json` (the current NFL season's footage) plays muted in place of the picture (`feature`, `countdown`, `reel`) |
 | `variants` + `variantBy` | Field overrides picked by a value (default path: `variant`, e.g. `top`/`middle`/`bottom`) |
 | `items` + `item` | A list: a path plus a template per entry, or a literal list of template objects. Every entry gets `n`, its place in the full list. Lists show 5 unless `limit` says otherwise |
 | `highlight` | In an `item`: a condition that marks your own row |

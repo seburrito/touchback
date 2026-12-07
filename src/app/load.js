@@ -74,6 +74,6 @@ export async function loadStory({ username, leagueId, onProgress }) {
   const wrap = computeWrap(season, rosterId);
   const story = buildStory(storyDef, wrap);
   if (story.missing.length) console.warn('Story values missing:', story.missing);
-  const highlights = await loadHighlights(league.season, (p) => fetchJsonAt(new URL(p, document.baseURI)));
+  const highlights = await loadHighlights((p) => fetchJsonAt(new URL(p, document.baseURI)));
   return { user, wrap, story, highlights };
 }

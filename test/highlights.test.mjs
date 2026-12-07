@@ -41,3 +41,16 @@ test('score: the player, the season, short cuts; not full games or talk', () => 
   const jr = { name: 'Marvin Harrison Jr.', season: '2025' };
   assert.ok(score(video({ title: 'Harrison 2025 highlights' }), jr) > score(video({ title: 'Jr. 2025 highlights' }), jr));
 });
+
+test('score: a Short of a play first', () => {
+  const p = { name: 'Drake Maye', season: 2026 };
+  const v = (over) => video({ published: '2026-10-12T00:00:00Z', ...over });
+  const short = score(v({ channel: 'Fan', title: 'Drake Maye 45-yard touchdown pass', seconds: 34, vertical: true }), p);
+  const reel = score(v({ channel: 'NFL', title: 'Drake Maye 2026 Season Highlights', seconds: 420 }), p);
+  assert.ok(short > reel);
+  assert.ok(short > score(v({ channel: 'Fan', title: 'Drake Maye 45-yard touchdown pass', seconds: 34, vertical: false }), p));
+  // a Short that isn't a play still loses to a reel of plays
+  assert.ok(reel > score(v({ channel: 'Fan', title: 'Drake Maye reacts to the win', seconds: 30, vertical: true }), p));
+  // last season's footage is out
+  assert.equal(score(v({ published: '2026-01-10T00:00:00Z', seconds: 34, vertical: true }), p), -100);
+});

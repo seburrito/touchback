@@ -1,23 +1,28 @@
 #!/usr/bin/env node
 // Finds a highlight clip on YouTube for every player who gets one in a
 // league's stories (PLAN.md, "Video and music") and saves the picks to
-// data/highlights-{season}.json for review.
+// data/highlights.json for review.
 //
 // Who gets a clip is whatever story.json says: every screen with a "clip"
-// field, for every manager in the league. Each player is searched once:
-// players already in the file are kept unless you pass --refresh (or name
-// them with --only). The search is "{player} {season} highlights" through
-// the YouTube Data API. It prefers videos of plays (highlights, catches,
-// touchdowns) from the season, short ones, and then official NFL and team
-// channels over broadcasters over fan uploads.
+// field, for every manager in the league. The clips always come from the
+// current NFL season (from September on; --season overrides it), whichever
+// season the league wraps: a 2025 test league gets 2026 footage. Players
+// whose clip is already from that season are kept unless you pass --refresh
+// (or name them with --only), so a run stopped by the daily quota picks up
+// where it left off. Players in the most stories go first.
+//
+// The search is "{player} highlights" through the YouTube Data API, for
+// videos uploaded during the season: YouTube Shorts (under 4 minutes) first,
+// then any length if no Short plays. It ranks vertical clips under a minute
+// highest, then plays (catches, touchdowns, runs) over everything else, then
+// official NFL and team channels over broadcasters over fan uploads.
 //
 // The NFL blocks most of its footage from playing on other websites, its
 // own and the teams' uploads included, and fan uploads it has claimed,
 // although the API calls them all embeddable. Only about a third of the
 // results play. So each search asks for 50 results (it costs the same as
-// 10), every pick is checked on YouTube's embed page first, and only videos
-// that really play there are kept; if none does, a broader search without
-// the season follows. Fan uploads are marked "source": "fan";
+// 10), and every pick is checked on YouTube's embed page first: only videos
+// that really play there are kept. Fan uploads are marked "source": "fan";
 // --official-only skips them.
 //
 // Needs a YouTube Data API v3 key in YOUTUBE_API_KEY, in the environment or
@@ -28,7 +33,7 @@
 // daily units, so about 90 players a day.
 //
 // Usage: node scripts/find-highlights.mjs [--league 1215332909943107584]
-//          [--refresh] [--only 6794,11564] [--official-only] [--dry-run]
+//          [--season 2026] [--refresh] [--only 6794,11564] [--official-only] [--dry-run]
 
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -44,6 +49,9 @@ const opt = (name, fallback) => {
   return i >= 0 ? args[i + 1] : fallback;
 };
 const leagueId = opt('league', PLAN_LEAGUE_ID);
+// The NFL season with footage: this year's from September, last year's before.
+const now = new Date();
+const clipSeason = Number(opt('season', now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1));
 const only = new Set((opt('only', '') ?? '').split(',').filter(Boolean));
 const refresh = args.includes('--refresh');
 const dryRun = args.includes('--dry-run');
@@ -103,11 +111,11 @@ const seconds = (iso) => {
 };
 
 // Plays on the field, and what isn't.
-const PLAYS = /\b(highlights?|catch(es)?|grabs?|touchdowns?|tds?|best plays|top plays|every (target|catch|run|touch|play)|runs? over|sacks?|interceptions?|picks? six)\b/;
-const OFF_FIELD = /\b(full game|condensed|press conference|interview|fantasy|reaction|podcast|fined?|contract|rumou?rs?|off ?season|practice|training camp|mic'?d up|high school|college|heisman|ncaa|combine|pro day)\b/;
+const PLAYS = /\b(highlights?|catch(es)?|grabs?|touchdowns?|tds?|best plays|top plays|every (target|catch|run|touch|play)|runs? over|sacks?|interceptions?|picks? six|scor(e|es|ed|ing)|jukes?|stiff.?arm|hurdles?|one.handed|\d+.yards?)\b/;
+const OFF_FIELD = /\b(full game|condensed|press conference|presser|interview|fantasy|reacts?|reaction|post.?game|locker room|podcast|fined?|contract|rumou?rs?|off ?season|practice|training camp|mic'?d up|high school|college|heisman|ncaa|combine|pro day)\b/;
 
-// Higher is better: plays, about the player, from the season, short, and
-// official over broadcasters over fans.
+// Higher is better: a vertical clip under a minute (a Short), plays, about
+// the player, from the season, and official over broadcasters over fans.
 export function score(v, { name, season }) {
   // A video uploaded before the season began can't show it.
   const published = new Date(v.published);
@@ -128,24 +136,28 @@ export function score(v, { name, season }) {
   else if (years.length) s -= 30;
   if (published <= new Date(`${+season + 1}-03-01`)) s += 10;
   else if (published >= new Date(`${+season + 1}-08-01`) && !named) s -= 30;
-  if (v.seconds >= 30 && v.seconds <= 600) s += 10; // long enough to sit behind a screen, short enough to stay on topic
-  if (v.seconds > 1200) s -= 20; // a full game or a show
+  if (v.vertical) s += 20; // fills the phone-shaped screen
+  if (v.seconds >= 8 && v.seconds <= 60) s += 15;
+  else if (v.seconds > 60 && v.seconds <= 180) s += 5;
+  else if (v.seconds > 600) s -= 20; // a long compilation, a full game or a show
   if (OFF_FIELD.test(title)) s -= 25;
   return s;
 }
 
 async function findClip(player, season, key) {
-  const name = player.position === 'DEF' ? `${player.name} defense` : player.name;
-  for (const q of [`${name} ${season} highlights`, `${name} highlights`]) {
-    const clip = await search(player, season, q, key);
+  const q = `${player.position === 'DEF' ? `${player.name} defense` : player.name} highlights`;
+  for (const duration of ['short', 'any']) {
+    const clip = await search(player, season, q, duration, key);
     if (clip) return clip;
   }
-  return { name: player.name, videoId: null, note: 'Nothing found that plays on other websites.', query: `${name} ${season} highlights`, found: today(), reviewed: false };
+  return { name: player.name, season, videoId: null, note: 'Nothing from the season found that plays on other websites.', query: q, found: today(), reviewed: false };
 }
 
 // The best video for one query that really plays when embedded, or null.
-async function search(player, season, q, key) {
-  const found = await youtube('search', { part: 'snippet', type: 'video', maxResults: 50, q, videoEmbeddable: 'true', safeSearch: 'strict' }, key);
+// duration: 'short' (under 4 minutes, which takes in Shorts) or 'any'.
+async function search(player, season, q, duration, key) {
+  const uploaded = { publishedAfter: `${season}-09-01T00:00:00Z`, publishedBefore: `${season + 1}-03-01T00:00:00Z` };
+  const found = await youtube('search', { part: 'snippet', type: 'video', maxResults: 50, q, videoEmbeddable: 'true', safeSearch: 'strict', videoDuration: duration, ...uploaded }, key);
   const ids = (found.items ?? []).map((it) => it.id.videoId).filter(Boolean);
   if (!ids.length) return null;
   const details = await youtube('videos', { part: 'snippet,contentDetails,status,player', id: ids.join(','), maxHeight: 1280 }, key);
@@ -174,6 +186,7 @@ async function search(player, season, q, key) {
   if (!v) return null;
   return {
     name: player.name,
+    season,
     videoId: v.videoId,
     title: v.title,
     channel: v.channel,
@@ -181,7 +194,7 @@ async function search(player, season, q, key) {
     seconds: v.seconds,
     vertical: v.vertical,
     start: v.seconds > 90 ? 8 : 0, // skip the logo sting of longer cuts
-    query: q,
+    query: duration === 'short' ? `${q} (under 4 minutes)` : q,
     found: today(),
     reviewed: false,
   };
@@ -189,31 +202,33 @@ async function search(player, season, q, key) {
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-// Every player a story in this league shows a clip for.
+// Every player a story in this league shows a clip for, the ones in the
+// most stories first.
 async function clipPlayers(season) {
   const storyDef = JSON.parse(await readFile(join(ROOT, 'src/story/story.json'), 'utf8'));
-  const players = new Map();
+  const stories = new Map();
   for (const rid of season.rosterIds) {
     const story = buildStory(storyDef, computeWrap(season, rid));
-    for (const s of story.screens) {
-      if (!s.clip || players.has(s.clip)) continue;
-      const p = season.nfl.player(s.clip);
-      if (p) players.set(s.clip, p);
-    }
+    for (const pid of new Set(story.screens.map((s) => s.clip).filter(Boolean))) stories.set(pid, (stories.get(pid) ?? 0) + 1);
+  }
+  const players = new Map();
+  for (const [pid] of [...stories].sort((a, b) => b[1] - a[1])) {
+    const p = season.nfl.player(pid);
+    if (p) players.set(pid, p);
   }
   return players;
 }
 
 async function main() {
   const { season } = await loadSeason(leagueId);
-  const year = season.league.season;
-  const file = join(ROOT, `data/highlights-${year}.json`);
+  const file = join(ROOT, 'data/highlights.json');
   const data = await readFile(file, 'utf8')
     .then(JSON.parse)
-    .catch(() => ({ season: year, players: {} }));
+    .catch(() => ({ players: {} }));
   const players = await clipPlayers(season);
-  const todo = [...players].filter(([pid]) => (only.size ? only.has(pid) : refresh || !data.players[pid]));
-  console.log(`${season.league.name} ${year}: ${players.size} players get a clip, ${todo.length} to search.`);
+  const current = (pid) => Number(data.players[pid]?.season) === clipSeason;
+  const todo = [...players].filter(([pid]) => (only.size ? only.has(pid) : refresh || !current(pid)));
+  console.log(`${season.league.name} ${season.league.season}: ${players.size} players get a clip, ${todo.length} to search for ${clipSeason} footage.`);
   if (dryRun || !todo.length) {
     for (const [pid, p] of todo) console.log(`  ${pid} ${p.name}`);
     return;
@@ -224,7 +239,7 @@ async function main() {
   let done = 0;
   for (const [pid, p] of todo) {
     try {
-      const clip = await findClip(p, year, key);
+      const clip = await findClip(p, clipSeason, key);
       if (clip) data.players[pid] = clip;
       await save();
       console.log(`  ${pid} ${p.name}: ${clip?.videoId ? `${clip.title} (${clip.channel}, ${clip.source}, ${clip.seconds}s)` : 'nothing that plays'}`);
@@ -236,7 +251,8 @@ async function main() {
   }
   // Player IDs look like numbers, so JSON lists them in numeric order whatever we do.
   await save();
-  console.log(`Searched ${done}. Saved ${Object.keys(data.players).length} clips to data/highlights-${year}.json. Review them before shipping.`);
+  const left = [...players.keys()].filter((pid) => !current(pid)).length;
+  console.log(`Searched ${done}. ${left ? `${left} still to search: run again tomorrow, after the quota resets.` : 'Every player is done.'} Review the picks in data/highlights.json before shipping.`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
