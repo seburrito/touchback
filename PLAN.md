@@ -257,6 +257,6 @@ Folder layout in the `touchback` repo:
 - The look is Prime time (a night game on TV), picked over six other directions (Floodlights, Chalk talk, Jersey, Game program, Color rush and Blackout). Motion is its own step after the look.
 - Music plays through Spotify's embedded player, hidden behind the track name in the top bar; the speaker button mutes music and effects together.
 - Sound effects are made in the browser, not taken from sound libraries.
-- For now, highlight clips may come from broadcasters and fan uploads, marked as such, because the NFL blocks its own and the teams' uploads on other websites. Open: keep fan uploads, or show official clips only (most players would then have none).
+- Highlight clips may come from broadcasters and fan uploads, marked as such, because the NFL blocks its own and the teams' uploads on other websites.
 - The player card pack ends with a full-screen highlight reel of your #1.
 - Stadium loops come from Pexels; rain and snow are drawn in the browser.

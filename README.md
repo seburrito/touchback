@@ -44,7 +44,7 @@ Rebuilds the static NFL files in `data/` (players list and weekly stats) from Sl
 node scripts/find-highlights.mjs
 ```
 
-Finds a highlight clip on YouTube for every player who gets one in the league's stories and saves the picks to `data/highlights-{season}.json` for review. Needs a YouTube Data API key in `YOUTUBE_API_KEY` (in the environment or in `.env`, which git ignores). The NFL blocks most of its own footage from playing on other websites, so each pick is checked on YouTube's embed page first; fan uploads are marked `"source": "fan"`, and `--official-only` skips them.
+Finds a highlight clip on YouTube for every player who gets one in the league's stories and saves the picks to `data/highlights-{season}.json` for review. Needs a YouTube Data API key in `YOUTUBE_API_KEY` (in the environment or in `.env`, which git ignores; in a cloud environment that holds the key as a network secret for `www.googleapis.com`, any placeholder will do). The NFL blocks most of its own footage from playing on other websites, so each pick is checked on YouTube's embed page first; fan uploads are marked `"source": "fan"`, and `--official-only` skips them.
 
 ```bash
 node scripts/build-stadium-loops.mjs

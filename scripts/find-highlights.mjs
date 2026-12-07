@@ -17,8 +17,11 @@
 // "source": "fan"; --official-only skips them.
 //
 // Needs a YouTube Data API v3 key in YOUTUBE_API_KEY, in the environment or
-// in .env (which git ignores). A search costs 100 of the 10,000 free daily
-// units, so about 90 players a day.
+// in .env (which git ignores). It goes in the X-Goog-Api-Key header, not the
+// URL, so a key saved as a network secret for www.googleapis.com in a cloud
+// environment works too: there, set YOUTUBE_API_KEY to any placeholder and
+// the proxy puts in the real key. A search costs 100 of the 10,000 free
+// daily units, so about 90 players a day.
 //
 // Usage: node scripts/find-highlights.mjs [--league 1215332909943107584]
 //          [--refresh] [--only 6794,11564] [--official-only] [--dry-run]
@@ -82,8 +85,8 @@ async function apiKey() {
 
 async function youtube(path, params, key) {
   const url = new URL(`${API}/${path}`);
-  for (const [k, v] of Object.entries({ ...params, key })) url.searchParams.set(k, v);
-  const res = await fetch(url);
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+  const res = await fetch(url, { headers: { 'x-goog-api-key': key } });
   const body = await res.json().catch(() => null);
   if (!res.ok) throw new Error(`YouTube ${path}: ${res.status} ${body?.error?.message ?? ''}`.trim());
   return body;
@@ -201,7 +204,7 @@ async function main() {
       if (/quota/i.test(err.message)) break; // try again tomorrow
     }
   }
-  data.players = Object.fromEntries(Object.entries(data.players).sort(([, a], [, b]) => a.name.localeCompare(b.name)));
+  // Player IDs look like numbers, so JSON lists them in numeric order whatever we do.
   await writeFile(file, `${JSON.stringify(data, null, 2)}\n`);
   console.log(`Searched ${done}. Saved ${Object.keys(data.players).length} clips to data/highlights-${year}.json. Review them before shipping.`);
 }
