@@ -33,6 +33,10 @@ test('score: the player, the season, short cuts; not full games or talk', () => 
   assert.ok(base > score(video({ channel: 'Fan', title: 'Drake Maye Early Season Highlights | 2026 Season' }), player) + 30);
   assert.ok(base > score(video({ channel: 'Fan', title: 'Drake Maye Week 12 Highlights', published: '2026-11-25T00:00:00Z' }), player) + 30);
   assert.equal(score(video({ channel: 'Fan', title: 'Drake Maye 2025-2026 Highlights' }), player), base);
+  assert.equal(score(video({ channel: 'Fan', title: 'Drake Maye 2025 – 26 Highlights' }), player), base);
+  assert.ok(base > score(video({ channel: 'Fan', title: 'Drake Maye 2024-2025 Highlights' }), player) + 30);
+  assert.ok(base > score(video({ channel: 'Fan', title: 'Drake Maye Ultimate Highlights', published: '2017-09-22T00:00:00Z' }), player) + 40);
+  assert.ok(base > score(video({ channel: 'Fan', title: 'Drake Maye 2025 North Carolina College Highlights' }), player) + 20);
   // "Jr." doesn't count as the last name
   const jr = { name: 'Marvin Harrison Jr.', season: '2025' };
   assert.ok(score(video({ title: 'Harrison 2025 highlights' }), jr) > score(video({ title: 'Jr. 2025 highlights' }), jr));

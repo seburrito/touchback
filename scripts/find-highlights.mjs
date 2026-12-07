@@ -104,11 +104,14 @@ const seconds = (iso) => {
 
 // Plays on the field, and what isn't.
 const PLAYS = /\b(highlights?|catch(es)?|grabs?|touchdowns?|tds?|best plays|top plays|every (target|catch|run|touch|play)|runs? over|sacks?|interceptions?|picks? six)\b/;
-const OFF_FIELD = /\b(full game|condensed|press conference|interview|fantasy|reaction|podcast|fined?|contract|rumou?rs?|off ?season|practice|training camp|mic'?d up)\b/;
+const OFF_FIELD = /\b(full game|condensed|press conference|interview|fantasy|reaction|podcast|fined?|contract|rumou?rs?|off ?season|practice|training camp|mic'?d up|high school|college|heisman|ncaa|combine|pro day)\b/;
 
 // Higher is better: plays, about the player, from the season, short, and
 // official over broadcasters over fans.
 export function score(v, { name, season }) {
+  // A video uploaded before the season began can't show it.
+  const published = new Date(v.published);
+  if (published < new Date(`${season}-09-01`)) return -100;
   const title = v.title.toLowerCase();
   const last = name.toLowerCase().split(' ').filter((w) => !/^(jr|sr|ii|iii|iv)\.?$/.test(w)).pop();
   let s = 0;
@@ -116,14 +119,14 @@ export function score(v, { name, season }) {
   s += PLAYS.test(title) ? 15 : -15;
   if (title.includes(name.toLowerCase())) s += 20;
   else if (last && title.includes(last)) s += 10;
-  // "2025", "2025-26" and "2025-2026" name the season; other years alone
-  // name another one, as does a video from the next fall.
-  const years = (title.match(/\b20\d\d\b/g) ?? []).map(Number);
+  // "2025", "2025-26" and "2025-2026" name the season; "2024-25" and other
+  // years alone name another one, as does a video from the next fall.
+  const range = /\b(20\d\d)\s*[-–]\s*(?:20)?\d\d\b/.exec(title);
+  const years = range ? [Number(range[1])] : (title.match(/\b20\d\d\b/g) ?? []).map(Number);
   const named = years.includes(+season);
   if (named) s += 10;
   else if (years.length) s -= 30;
-  const published = new Date(v.published);
-  if (published >= new Date(`${season}-08-01`) && published <= new Date(`${+season + 1}-03-01`)) s += 10;
+  if (published <= new Date(`${+season + 1}-03-01`)) s += 10;
   else if (published >= new Date(`${+season + 1}-08-01`) && !named) s -= 30;
   if (v.seconds >= 30 && v.seconds <= 600) s += 10; // long enough to sit behind a screen, short enough to stay on topic
   if (v.seconds > 1200) s -= 20; // a full game or a show
