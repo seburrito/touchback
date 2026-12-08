@@ -43,6 +43,7 @@ for (const rid of season.rosterIds) {
 
 // Picks worth a second look, and why.
 function noteFor(c) {
+  if (c.look) return c.look; // a note from whoever looked at it
   const last = c.name.toLowerCase().split(' ').filter((w) => !/^(jr|sr|ii|iii|iv)\.?$/.test(w)).pop();
   if (c.title && !c.title.toLowerCase().includes(last)) return "The title doesn't name him: check he's in it.";
   if (!c.vertical) return 'Not a Short: a longer, horizontal clip.';

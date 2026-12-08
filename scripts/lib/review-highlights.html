@@ -214,7 +214,10 @@ textarea{flex-basis:100%;min-height:120px;font:14px/1.4 ui-monospace,monospace;c
     const swap = withClip.filter((c) => marks[c.pid] === 'swap');
     const keep = withClip.filter((c) => marks[c.pid] === 'keep').length;
     const lines = [`Clip review, ${league}: ${swap.length} to swap, ${keep} kept, ${withClip.length - swap.length - keep} not marked.`];
-    if (swap.length) lines.push('Swap:', ...swap.map((c) => `- ${c.name} (${c.pid}): "${c.title}"`));
+    if (swap.length) {
+      lines.push('Swap:', ...swap.map((c) => `- ${c.name} (${c.pid}): "${c.title}"`));
+      lines.push('', `node scripts/find-highlights.mjs --swap ${swap.map((c) => c.pid).join(',')}`);
+    }
     return lines.join('\n');
   }
 

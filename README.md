@@ -44,13 +44,13 @@ Rebuilds the static NFL files in `data/` (players list and weekly stats) from Sl
 node scripts/find-highlights.mjs
 ```
 
-Finds a highlight clip on YouTube for every player who gets one in the league's stories and saves the picks to `data/highlights.json` for review. The clips come from the current NFL season (`--season` overrides it), whichever season the league wraps, and YouTube Shorts come first: vertical clips under a minute fill the phone-shaped screen. Needs a YouTube Data API key in `YOUTUBE_API_KEY` (in the environment or in `.env`, which git ignores; in a cloud environment that holds the key as a network secret for `www.googleapis.com`, any placeholder will do). The NFL blocks most of its footage from playing on other websites, fan uploads included, so it looks at 50 results per player and checks each pick on YouTube's embed page first. Fan uploads are marked `"source": "fan"`, and `--official-only` skips them. The free quota covers about 90 searches a day; run it again the next day and it picks up where it stopped.
+Finds a highlight clip on YouTube for every player who gets one in the league's stories and saves the picks to `data/highlights.json` for review. The clips come from the current NFL season (`--season` overrides it), whichever season the league wraps, and YouTube Shorts come first: vertical clips under a minute fill the phone-shaped screen. Needs a YouTube Data API key in `YOUTUBE_API_KEY` (in the environment or in `.env`, which git ignores; in a cloud environment that holds the key as a network secret for `www.googleapis.com`, any placeholder will do). The NFL blocks most of its footage from playing on other websites, fan uploads included, so it looks at 50 results per player and checks each pick on YouTube's embed page first. It never takes video-game footage, talk shows, career reels or a clip of the player on the wrong end of a play, and leaves a player without a clip (the animated card stays) when nothing is good enough. Fan uploads are marked `"source": "fan"`, and `--official-only` skips them. `--swap 6794,11564` turns down those players' picks for good and searches again. The free quota covers about 90 searches a day; run it again the next day and it picks up where it stopped.
 
 ```bash
 node scripts/review-highlights.mjs
 ```
 
-Builds a review page for those picks in `.cache/review/index.html`: a tile per clip with its thumbnail, the screens and managers that play it, a link to watch it on YouTube, Keep and Swap buttons, and a swap list to copy. It's one self-contained file, so it can be opened locally or published as an artifact.
+Builds a review page for those picks in `.cache/review/index.html`: a tile per clip with its thumbnail, the screens and managers that play it, a link to watch it on YouTube, Keep and Swap buttons, and a swap list to copy that ends with the `--swap` command. It's one self-contained file, so it can be opened locally or published as an artifact.
 
 ```bash
 node scripts/build-stadium-loops.mjs
